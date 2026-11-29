@@ -1,0 +1,28 @@
+{% load static qr_i18n %}<!DOCTYPE html>
+<html lang="{% lang_code %}"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow">
+<title>{{ title }} · MDI-HRMS</title>
+<style>
+	body { font: 13px/1.4 'Segoe UI', Arial, sans-serif; color: #17240f; margin: 14px; background: #fff; }
+	.bar { margin-bottom: 10px; } .bar button { padding: 9px 18px; background: #2f7d1f; color: #fff; border: 0; border-radius: 8px; font-size: 14px; cursor: pointer; }
+	.warn { background: #fff3cd; border: 1px solid #ffe69c; color: #58420a; padding: 8px 10px; border-radius: 8px; margin-bottom: 12px; }
+	.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0; }
+	.slip { border: 1px dashed #7d8f74; padding: 12px 14px; break-inside: avoid; page-break-inside: avoid; min-height: 150px; }
+	.slip h2 { margin: 0 0 4px; font-size: 14px; color: #1d5c12; letter-spacing: .03em; } .slip .who { font-weight: 700; font-size: 15px; margin-bottom: 8px; }
+	.slip table { border-collapse: collapse; } .slip td { padding: 2px 8px 2px 0; } .slip td:first-child { color: #5f6b58; }
+	.mono { font-family: 'Courier New', monospace; font-weight: 700; font-size: 15px; }
+	.na { color: #8a5a00; font-style: italic; } .note { margin-top: 8px; font-size: 11px; color: #5f6b58; }
+	@media print { .bar, .warn { display: none; } body { margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; } @page { size: A4; margin: 10mm; } }
+</style></head><body>
+<div class="bar"><button onclick="window.print()">{% t 'ul.print_btn' %}</button></div>
+<div class="warn"><b>{% t 'ul.slips_warn_t' %}</b> {% t 'ul.slips_warn' %}</div>
+<div class="grid">
+{% for s in slips %}<div class="slip">
+	<h2>MDI-HRMS · MATA DALAN INSTITUTE</h2>
+	<div class="who">{{ s.name }}</div>
+	<table><tr><td>{% t 'ul.slip.url' %}</td><td>{{ url }}</td></tr>
+		<tr><td>{% t 'ul.col.username' %}</td><td class="mono">{{ s.username }}</td></tr>
+		<tr><td>{% t 'login.pass' %}</td><td>{% if s.password %}<span class="mono">{{ s.password }}</span>{% else %}<span class="na">{% t 'ul.slip.changed' %}</span>{% endif %}</td></tr>
+		<tr><td>{% t 'th.group' %}</td><td>{{ s.group|default:"-" }}</td></tr></table>
+	<div class="note">{% t 'ul.slip.note' %}</div>
+</div>{% empty %}<p>{% t 'none.data' %}</p>{% endfor %}
+</div></body></html>

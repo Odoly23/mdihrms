@@ -1,0 +1,68 @@
+{% extends "main/layout.html" %}
+{% load qr_i18n %}
+{% block content %}
+<div class="breadcrumb-holder"><div class="container"><ul class="breadcrumb">
+	<li class="breadcrumb-item"><a href="{% url 'home' %}">{% t 'ui.nav.home' %}</a></li>
+	<li class="breadcrumb-item active">{{ title|upper }}</li></ul></div></div>
+<div class="container"><br/>
+<div class="card shadow-lg pt-1 qr-border rounded">
+	<div class="card-header"><i class="fa fa-user-circle"></i> {{ title|upper }} ({{ rows|length }})
+		<span class="float-right">
+			<a class="btn btn-sm btn-mdi" href="{% url 'user-print' %}?grp={{ grp }}&q={{ q|urlencode }}" target="_blank" rel="noopener"><i class="fa fa-print"></i> {% t 'ul.print' %}</a>
+			<a class="btn btn-sm btn-mdi" href="{% url 'user-xlsx' %}?grp={{ grp }}&q={{ q|urlencode }}"><i class="fa fa-file-excel-o"></i> Excel</a>
+		</span></div>
+	<div class="card-body">
+		<form class="form-inline mb-2" method="get">
+			<input name="q" value="{{ q }}" class="form-control form-control-sm mr-2 mb-1" placeholder="{% t 'ul.search' %}" maxlength="60">
+			<select name="grp" class="form-control form-control-sm mr-2 mb-1" aria-label="{% t 'th.group' %}">
+				<option value="">{% t 'staff.all_grp' %}</option>
+				{% for g in group_choices %}<option value="{{ g }}" {% if grp == g %}selected{% endif %}>{{ g }}</option>{% endfor %}
+				<option value="none" {% if grp == 'none' %}selected{% endif %}>{% t 'staff.no_grp' %}</option>
+			</select>
+			<button class="btn btn-sm btn-mdi mb-1"><i class="fa fa-search"></i> {% t 'btn.search' %}</button>
+		</form>
+		<form method="post" action="{% url 'user-slips' %}" id="slipform" target="_blank" class="mb-2">{% csrf_token %}
+			<button class="btn btn-sm btn-outline-secondary" type="submit"><i class="fa fa-id-card-o"></i> {% t 'ul.slips' %}</button>
+			<small class="text-muted ml-2">{% t 'ul.slips_hint' %}</small>
+		</form>
+		<div class="table-responsive"><table class="table table-sm table-striped">
+			<thead><tr><th><input type="checkbox" id="chk-all" aria-label="{% t 'ul.all' %}"></th><th>#</th><th>{% t 'ul.col.name' %}</th><th>{% t 'ul.col.username' %}</th><th>{% t 'pr.email' %}</th>
+				<th>{% t 'th.group' %}</th><th>{% t 'ul.col.status' %}</th><th>{% t 'ul.col.last' %}</th><th></th></tr></thead>
+			<tbody>
+			{% for r in rows %}
+			<tr>
+				<td><input type="checkbox" name="ids" value="{{ r.user.pk }}" form="slipform" class="chk-row" aria-label="{{ r.user.username }}"></td>
+				<td>{{ forloop.counter }}</td>
+				<td>{{ r.name|default:"-" }}</td>
+				<td><b>{{ r.user.username }}</b></td>
+				<td>{{ r.user.email|default:"-" }}</td>
+				<td>
+					{% if r.user.pk == me %}<span class="badge badge-dark rounded-pill px-2">{{ r.group|default:"-" }}</span> <small class="text-muted">({% t 'ul.you' %})</small>
+					{% else %}<form method="post" action="{% url 'user-group' r.user.pk %}" class="form-inline flex-nowrap">{% csrf_token %}
+						<select name="group" class="form-control form-control-sm mr-1" aria-label="{% t 'th.group' %}">
+							{% for g in group_choices %}<option value="{{ g }}" {% if r.group == g %}selected{% endif %}>{{ g }}</option>{% endfor %}
+						</select>
+						<button class="btn btn-sm btn-outline-success" type="submit" title="{% t 'btn.save' %}"><i class="fa fa-check"></i></button></form>{% endif %}
+				</td>
+				<td class="text-nowrap">
+					{% if not r.user.is_active %}<span class="badge badge-secondary rounded-pill px-2">{% t 'ul.st.off' %}</span>
+					{% elif r.must_change %}<span class="badge badge-warning rounded-pill px-2"><i class="fa fa-key"></i> {% t 'ul.st.must' %}</span>
+					{% else %}<span class="badge badge-success rounded-pill px-2">{% t 'ul.st.ok' %}</span>{% endif %}
+				</td>
+				<td class="text-nowrap small">{{ r.last_login|date:"d/m/Y H:i"|default:"-" }}</td>
+				<td class="text-nowrap">{% if r.user.pk != me %}<form method="post" action="{% url 'user-reset' r.user.pk %}" class="d-inline" data-confirm="{% t 'rst.confirm' %}">{% csrf_token %}
+					<button class="btn btn-sm btn-outline-danger" type="submit"><i class="fa fa-key"></i> {% t 'rst.btn' %}</button></form>{% endif %}</td>
+			</tr>
+			{% empty %}<tr><td colspan="9" class="text-center text-muted">{% t 'none.data' %}</td></tr>{% endfor %}
+			</tbody>
+		</table></div>
+	</div>
+</div></div>
+<script>
+	document.querySelectorAll('form[data-confirm]').forEach(function (f) {
+		f.addEventListener('submit', function (ev) { if (!window.confirm(f.dataset.confirm)) ev.preventDefault(); });
+	});
+	var all = document.getElementById('chk-all');
+	if (all) all.addEventListener('change', function () { document.querySelectorAll('.chk-row').forEach(function (c) { c.checked = all.checked; }); });
+</script>
+{% endblock %}

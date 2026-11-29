@@ -49,6 +49,13 @@ Jalankan `python manage.py migrate` untuk membuatnya.
 baru bila masih lambat: (4) replika baca / tabel ringkasan, dan paling akhir gudang data (OLAP). Scan absen (transaksi kecil) tidak memakai laporan, jadi tidak terganggu saat HRD membuka rekap.
 Uji beban (500 pegawai × 1 tahun = 130 ribu baris absen, SQLite): rekap bulan 0,3-0,8 dtk dengan 5 query, papan hari ini 0,06 dtk dengan 3 query.
 
+## Pengguna dan grup (admin sistem)
+Menu **Pengguna** (hanya `admin`): daftar semua akun dengan nama pegawai, email, grup, status (aktif / wajib ganti kata sandi), dan login terakhir; cari dan saring per grup.
+Admin bisa **mengganti grup** (satu dari empat grup; tidak bisa mengubah grup sendiri dan admin terakhir tidak bisa diturunkan), **Reset password** per akun, **Cetak / PDF**
+(halaman cetak, simpan sebagai PDF lewat Ctrl+P), **Excel** (.xlsx), dan **lembar akses** (nama pengguna + kata sandi awal untuk dibagikan). Kata sandi hanya tersimpan sebagai hash,
+jadi lembar akses menampilkan kata sandi **hanya untuk akun yang masih memakai kata sandi awal**; akun yang sudah mengganti kata sandinya tidak bisa dicetak. Ekspor Excel dan daftar cetak
+tidak pernah memuat kata sandi. Semua perubahan grup, reset, dan pencetakan tercatat di log admin Django.
+
 ## Lupa kata sandi lewat email
 Halaman login punya tautan **Haluha password?** → pengguna mengisi email → sistem mengirim tautan (berlaku **1 jam**, sekali pakai) → memilih kata sandi baru. Pesan "terkirim"
 selalu sama, ada atau tidak akun dengan email itu; permintaan dibatasi 10 per jam per alamat IP; email dikirim dalam bahasa yang dipilih. Email akun diambil dari kontak pegawai

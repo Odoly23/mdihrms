@@ -1450,3 +1450,106 @@ class ForgotPasswordTests(HrBase):
 		self.assertEqual(r.status_code, 302)
 		self.u.refresh_from_db()
 		self.assertEqual(self.u.email, 'baru@mdi.tl')
+
+
+class UserAdminPageTests(HrBase):
+	"""Halaman Pengguna (admin saja): daftar, ganti grup, reset, cetak, Excel, lembar akses."""
+
+	def setUp(self):
+		super().setUp()
+		from django.conf import settings
+		self.D = settings.MDI_DEFAULT_PASSWORD
+		self.adm = self.user('admin', self.emp('Adm', 'Sis'))
+		self.maria = self.user('staff', self.emp('Maria', 'Silva'))
+		self.maria.set_password(self.D); self.maria.save()
+		self.joao = self.user('staff', self.emp('Joao', 'Soares'))
+		self.joao.set_password('Sandi-Pribadi-77x'); self.joao.save()
+		self.client.force_login(self.adm)
+
+	def test_only_admin_can_open_any_user_page(self):
+		urls = [reverse('user-list'), reverse('user-print'), reverse('user-xlsx')]
+		posts = [reverse('user-slips'), reverse('user-group', args=[self.maria.pk]), reverse('user-reset', args=[self.maria.pk])]
+		for g in ('director', 'administrasaun', 'staff'):
+			self.login(g, self.emp('X' + g))
+			for u in urls:
+				self.assertEqual(self.client.get(u).status_code, 403, (g, u))
+			for u in posts:
+				self.assertEqual(self.client.post(u, {'group': 'admin', 'ids': [self.maria.pk]}).status_code, 403, (g, u))
+		self.maria.refresh_from_db()
+		self.assertEqual(list(self.maria.groups.values_list('name', flat=True)), ['staff'])
+		self.client.logout()
+		self.assertEqual(self.client.get(reverse('user-list')).status_code, 302)
+
+	def test_list_shows_users_groups_and_filters(self):
+		h = self.client.get(reverse('user-list')).content.decode()
+		for text in (self.maria.username, self.joao.username, 'Maria Silva', 'staff', 'admin'):
+			self.assertIn(text, h)
+		only = self.client.get(reverse('user-list'), {'grp': 'admin'}).content.decode()
+		self.assertIn(self.adm.username, only)
+		self.assertNotIn(self.maria.username, only)
+		self.assertIn(self.maria.username, self.client.get(reverse('user-list'), {'q': 'silva'}).content.decode())
+
+	def test_change_group_replaces_only_the_four_groups_and_is_audited(self):
+		from django.contrib.admin.models import LogEntry
+		from django.contrib.auth.models import Group
+		extra = Group.objects.create(name='lain-lain')
+		self.maria.groups.add(extra)
+		self.client.post(reverse('user-group', args=[self.maria.pk]), {'group': 'administrasaun'})
+		self.assertEqual(sorted(self.maria.groups.values_list('name', flat=True)), ['administrasaun', 'lain-lain'])
+		self.assertTrue(LogEntry.objects.filter(object_id=str(self.maria.pk), change_message='group -> administrasaun').exists())
+		self.client.post(reverse('user-group', args=[self.maria.pk]), {'group': 'bukan-grup'})
+		self.assertIn('administrasaun', self.maria.groups.values_list('name', flat=True))
+
+	def test_cannot_change_own_group_or_demote_the_last_admin(self):
+		self.client.post(reverse('user-group', args=[self.adm.pk]), {'group': 'staff'})
+		self.assertEqual(list(self.adm.groups.values_list('name', flat=True)), ['admin'])
+		other = self.user('admin', self.emp('Dua', 'Admin'))
+		self.client.force_login(other)
+		self.client.post(reverse('user-group', args=[self.adm.pk]), {'group': 'staff'})        # masih ada 'other' + self.adm -> boleh
+		self.assertEqual(list(self.adm.groups.values_list('name', flat=True)), ['staff'])
+		self.client.post(reverse('user-group', args=[other.pk]), {'group': 'staff'})           # diri sendiri: ditolak
+		self.assertEqual(list(other.groups.values_list('name', flat=True)), ['admin'])
+		third = self.user('staff', self.emp('Tiga', 'X'))
+		self.client.force_login(third.__class__.objects.get(pk=self.adm.pk))                   # self.adm kini staff -> tidak berhak
+		self.assertEqual(self.client.post(reverse('user-group', args=[other.pk]), {'group': 'staff'}).status_code, 403)
+
+	def test_reset_sets_default_password_and_forces_change(self):
+		from main.models import MustChangePassword
+		self.client.post(reverse('user-reset', args=[self.joao.pk]))
+		self.joao.refresh_from_db()
+		self.assertTrue(self.joao.check_password(self.D))
+		self.assertTrue(MustChangePassword.objects.filter(user=self.joao).exists())
+		self.client.post(reverse('user-reset', args=[self.adm.pk]))                           # akun sendiri ditolak
+		self.adm.refresh_from_db()
+		self.assertFalse(self.adm.check_password(self.D))
+
+	def test_slips_show_only_default_passwords_never_a_changed_one(self):
+		r = self.client.post(reverse('user-slips'), {'ids': [self.maria.pk, self.joao.pk]})
+		h = r.content.decode()
+		self.assertIn(self.maria.username, h)
+		self.assertIn(self.D, h)                                                               # kata sandi awal Maria
+		self.assertIn(self.joao.username, h)
+		self.assertNotIn('Sandi-Pribadi-77x', h)                                               # kata sandi pribadi tidak pernah tampil
+		self.assertEqual(h.count(self.D), 1)
+		self.assertIn('no-store', r['Cache-Control'])
+		self.assertEqual(self.client.post(reverse('user-slips'), {}).status_code, 302)        # tanpa pilihan
+
+	def test_print_and_excel_contain_no_passwords_and_are_formula_safe(self):
+		self.maria.email = '=cmd|calc@x.id'
+		self.maria.save()
+		self.assertNotIn(self.D, self.client.get(reverse('user-print')).content.decode())
+		r = self.client.get(reverse('user-xlsx'))
+		self.assertEqual(r.status_code, 200)
+		self.assertIn('spreadsheetml', r['Content-Type'])
+		import io
+		from openpyxl import load_workbook
+		ws = load_workbook(io.BytesIO(r.content)).active
+		cells = [str(c.value) for row in ws.iter_rows() for c in row]
+		self.assertIn(self.maria.username, cells)
+		self.assertNotIn(self.D, ' '.join(cells))
+		self.assertIn("'=cmd|calc@x.id", cells)                                                # rumus dinetralkan
+
+	def test_menu_entry_only_for_admin(self):
+		self.assertIn(reverse('user-list'), self.client.get(reverse('home')).content.decode())
+		self.login('administrasaun', self.emp('Z'))
+		self.assertNotIn(reverse('user-list'), self.client.get(reverse('home')).content.decode())

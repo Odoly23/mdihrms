@@ -1,0 +1,18 @@
+{% load static qr_i18n %}<!DOCTYPE html>
+<html lang="{% lang_code %}"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<title>{{ title }} · MDI-HRMS</title>
+<style>
+	body { font: 12px/1.4 'Segoe UI', Arial, sans-serif; color: #17240f; margin: 18px; }
+	h1 { font-size: 17px; margin: 0 0 2px; color: #1d5c12; } .sub { color: #5f6b58; margin-bottom: 10px; }
+	table { width: 100%; border-collapse: collapse; } th, td { border: 1px solid #c9d6c2; padding: 4px 6px; text-align: left; vertical-align: top; }
+	th { background: #1d5c12; color: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; } tr:nth-child(even) td { background: #f3f7f0; }
+	.bar { margin-bottom: 12px; } .bar button { padding: 8px 16px; background: #2f7d1f; color: #fff; border: 0; border-radius: 8px; font-size: 14px; cursor: pointer; }
+	@media print { .bar { display: none; } body { margin: 0; } @page { size: A4; margin: 12mm; } }
+</style></head><body>
+<div class="bar"><button onclick="window.print()">{% t 'ul.print_btn' %}</button></div>
+<h1>MDI-HRMS · {{ title }}</h1>
+<div class="sub">Mata Dalan Institute · {{ now|date:"d/m/Y H:i" }} · {{ rows|length }}</div>
+<table><thead><tr><th>#</th><th>{% t 'ul.col.name' %}</th><th>{% t 'ul.col.username' %}</th><th>{% t 'pr.email' %}</th><th>{% t 'th.group' %}</th><th>{% t 'ul.col.status' %}</th><th>{% t 'ul.col.last' %}</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ forloop.counter }}</td><td>{{ r.name|default:"-" }}</td><td>{{ r.user.username }}</td><td>{{ r.user.email|default:"-" }}</td><td>{{ r.group|default:"-" }}</td>
+<td>{% if not r.user.is_active %}{% t 'ul.st.off' %}{% elif r.must_change %}{% t 'ul.st.must' %}{% else %}{% t 'ul.st.ok' %}{% endif %}</td><td>{{ r.last_login|date:"d/m/Y H:i"|default:"-" }}</td></tr>{% endfor %}
+</tbody></table></body></html>

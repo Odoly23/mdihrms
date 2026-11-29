@@ -1,8 +1,8 @@
 /* Absensi QR — warna hijau (arkeologi) + abu perak; galat tetap merah. MOBILE-FIRST: gaya dasar untuk HP, lalu diperluas
    dengan min-width 576 / 768 / 900 / 992. Ganti warna cukup di :root. */
 :root {
-	--mdi-red: #2e7d32;       /* nama variabel lama dipertahankan; warnanya kini hijau */
-	--mdi-red-dk: #1b5e20;
+	--mdi-red: #2f7d1f;       /* nama variabel lama dipertahankan; warnanya kini hijau */
+	--mdi-red-dk: #1d5c12;
 	--danger: #a80f14;        /* galat dan peringatan tetap merah */
 	--mdi-silver: #b8b4aa;
 	--mdi-bg: #f4f2ee;
@@ -343,7 +343,7 @@ input, select, textarea { font-size: max(16px, 1rem); }      /* iOS tidak memper
 .mdi-card.ktp .issued { position: absolute; right: 4mm; top: 38mm; width: 19mm; text-align: center; font-size: 1.9mm; font-weight: 700; line-height: 1.25; }
 
 /* warna kartu: hijau (bidang arkeologi), dengan garis tanah cokelat; hanya di kartu, tema aplikasi tetap */
-.mdi-card { --mdi-red: #2e7d32; --mdi-red-dk: #1b5e20; }
+.mdi-card { --mdi-red: #2f7d1f; --mdi-red-dk: #1d5c12; }
 
 /* warna kartu mengikuti kartu ID MDI lama: gradasi hijau (tua di tepi, terang di tengah), pita merah-kuning-hitam
    sebagai garis kop, dan gelombang hijau tua di bawah */

@@ -1,9 +1,9 @@
 /* MDI-HRMS — kerangka halaman: TOPBAR + NAVBAR + SIDEBAR offcanvas (mobile).
    Aturan mengikuti contoh dari pemilik proyek. Warna hijau (bidang arkeologi) + perak; cukup diganti di variabel --navy / --navy-dk. */
 :root {
-	--navy: #2e7d32;          /* hijau utama (arkeologi) */
-	--navy-dk: #1b5e20;       /* hijau tua (topbar, footer) */
-	--navy-hv: #256b29;       /* hover/tekan */
+	--navy: #2f7d1f;          /* hijau utama, sama dengan kartu pegawai */
+	--navy-dk: #1d5c12;       /* hijau tua kartu (topbar, footer) */
+	--navy-hv: #256b17;       /* hover/tekan */
 	--silver: #b8b4aa;        /* perak kompas logo */
 	--white: #ffffff;
 	--topbar-h: 34px;

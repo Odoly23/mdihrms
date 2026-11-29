@@ -41,7 +41,7 @@
 				<input type="hidden" name="next" value="{{ next }}">
 				<button type="submit" class="lg-btn" id="lg-btn"><span>{% t 'btn.login' %}</span> <i class="fa fa-arrow-right" aria-hidden="true"></i></button>
 			</form>
-			<p class="lg-help"><i class="fa fa-question-circle-o" aria-hidden="true"></i> {% t 'login.forgot' %}</p>
+			<p class="lg-help"><a href="{% url 'password-reset' %}"><i class="fa fa-question-circle-o" aria-hidden="true"></i> {% t 'login.forgot' %}</a></p>
 			<p class="lg-secure"><i class="fa fa-shield" aria-hidden="true"></i> {% t 'login.secure' %}</p>
 		</div>
 	</section>

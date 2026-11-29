@@ -49,6 +49,12 @@ Jalankan `python manage.py migrate` untuk membuatnya.
 baru bila masih lambat: (4) replika baca / tabel ringkasan, dan paling akhir gudang data (OLAP). Scan absen (transaksi kecil) tidak memakai laporan, jadi tidak terganggu saat HRD membuka rekap.
 Uji beban (500 pegawai × 1 tahun = 130 ribu baris absen, SQLite): rekap bulan 0,3-0,8 dtk dengan 5 query, papan hari ini 0,06 dtk dengan 3 query.
 
+## Lupa kata sandi lewat email
+Halaman login punya tautan **Haluha password?** → pengguna mengisi email → sistem mengirim tautan (berlaku **1 jam**, sekali pakai) → memilih kata sandi baru. Pesan "terkirim"
+selalu sama, ada atau tidak akun dengan email itu; permintaan dibatasi 10 per jam per alamat IP; email dikirim dalam bahasa yang dipilih. Email akun diambil dari kontak pegawai
+(Pegawai → Hadia → Email, atau kolom `email` di CSV impor). Akun tanpa email tidak bisa memakai fitur ini (admin tetap bisa **Reset password**). Pengaturan SMTP ada di `.env`
+(`EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_SSL`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`); tanpa `EMAIL_HOST_PASSWORD` email hanya dicetak ke log.
+
 ## Peran (empat grup)
 | Grup | Bisa |
 |---|---|

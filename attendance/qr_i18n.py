@@ -465,6 +465,8 @@ from attendance.qr_i18n_hr import RESET as _RESET  # noqa: E402  (reset kata san
 MESSAGES.update(_RESET)
 from attendance.qr_i18n_hr import LOGIN as _LOGIN  # noqa: E402  (halaman login)
 MESSAGES.update(_LOGIN)
+from attendance.qr_i18n_hr import RESET_MAIL as _RESET_MAIL  # noqa: E402  (lupa kata sandi lewat email)
+MESSAGES.update(_RESET_MAIL)
 
 
 def tr(lang, key, **params):

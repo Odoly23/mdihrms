@@ -46,6 +46,7 @@ def save_employee(form, by_user, create_account=False):
 	if d['phone'] or d['email'] or ContactInfo.objects.filter(employee=e).exists():
 		ContactInfo.objects.update_or_create(employee=e, defaults={
 			'phone': d['phone'] or None, 'email': d['email'] or None, 'datetime': now, 'user': by_user})
+		User.objects.filter(employeeuser__employee=e).update(email=d['email'] or '')       # alamat untuk reset kata sandi lewat email
 	if d.get('image'):
 		ph, _ = Photo.objects.get_or_create(employee=e, defaults={'datetime': now, 'user': by_user})
 		ph.image = d['image']
@@ -56,7 +57,7 @@ def save_employee(form, by_user, create_account=False):
 		QRCard.objects.get_or_create(employee=e, defaults={'datetime': now, 'user': by_user})
 		if create_account:
 			password = get_random_string(10, _PASSWORD_CHARS)
-			u = User.objects.create_user(_unique_username(d['nrf'] or 'emp%d' % e.pk), password=password)
+			u = User.objects.create_user(_unique_username(d['nrf'] or 'emp%d' % e.pk), email=d['email'] or '', password=password)
 			u.groups.add(Group.objects.get_or_create(name=group_for_position(getattr(d['position'], 'name', '')))[0])   # grup menurut jabatan; admin sistem diberikan manual
 			EmployeeUser.objects.create(employee=e, user=u)
 			MustChangePassword.objects.update_or_create(user=u, defaults={'by': by_user})     # kata sandi acak hanya untuk masuk pertama kali

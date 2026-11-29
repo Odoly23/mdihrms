@@ -133,3 +133,23 @@ class ImportAccountsTests(_TestCase):
 	def test_without_flag_no_accounts(self):
 		self.run_cmd(self.csv([('Ana Lopes', 'Staf', 'Program Nasional')]))
 		self.assertEqual(_User.objects.count(), 0)
+
+
+class ImportEmailTests(ImportAccountsTests):
+	"""Kolom email opsional di CSV: tersimpan di kontak dan akun (untuk reset kata sandi lewat email)."""
+
+	def test_email_column_is_saved_on_contact_and_account(self):
+		from employee.models import ContactInfo
+		f = self.csv_with_email([('Ana Lopes', 'Staf', 'Program Nasional', 'ana@mdi.tl'), ('Joao Soares', 'Staf', 'Program Nasional', '')])
+		self.run_cmd(f, '--accounts')
+		self.assertEqual(ContactInfo.objects.get(employee__first_name='Ana').email, 'ana@mdi.tl')
+		self.assertEqual(_User.objects.get(username='ana.lopes').email, 'ana@mdi.tl')
+		self.assertEqual(_User.objects.get(username='joao.soares').email, '')
+
+	def csv_with_email(self, rows):
+		import tempfile
+		f = tempfile.NamedTemporaryFile('w', suffix='.csv', delete=False, encoding='utf-8')
+		f.write('nama,posisi,diresaun,email\n' + ''.join('%s,%s,%s,%s\n' % r for r in rows))
+		f.close()
+		self.addCleanup(_os.remove, f.name)
+		return f.name

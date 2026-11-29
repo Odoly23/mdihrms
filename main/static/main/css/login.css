@@ -77,3 +77,5 @@ body.lg { font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Tahoma, san
 .lg-hero-in > :nth-child(2) { animation-delay: .06s; } .lg-hero-in > :nth-child(3) { animation-delay: .1s; }
 .lg-hero-in > :nth-child(4) { animation-delay: .14s; } .lg-hero-in > :nth-child(5) { animation-delay: .2s; } .lg-card { animation-delay: .12s; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.lg-help a { color: var(--g2); text-decoration: none; font-weight: 600; }
+.lg-help a:hover { color: var(--g3); text-decoration: underline; }

@@ -1350,3 +1350,103 @@ class SimplifiedOrganisationTests(HrBase):
 		c = Client()
 		c.force_login(u)
 		self.assertRedirects(c.get(reverse('home')), reverse('password-change'), fetch_redirect_response=False)
+
+
+class ForgotPasswordTests(HrBase):
+	"""Lupa kata sandi lewat email: tidak membocorkan akun, tautan sekali pakai, wajib-ganti terhapus, dibatasi per IP."""
+
+	def setUp(self):
+		super().setUp()
+		from django.core import mail
+		self.mail = mail
+		self.maria = self.emp('Maria', 'Silva')
+		self.u = self.user('staff', self.maria)
+		self.u.email = 'maria@mdi.tl'
+		self.u.set_password('Lama-12345x'); self.u.save()
+
+	def ask(self, email='maria@mdi.tl'):
+		return self.client.post(reverse('password-reset'), {'email': email})
+
+	def link(self):
+		import re
+		body = self.mail.outbox[-1].body
+		return re.search(r'https?://[^\s]+/account/reset/[^\s]+/', body).group(0)
+
+	def test_login_page_links_to_forgot(self):
+		self.assertContains(self.client.get(reverse('login')), reverse('password-reset'))
+
+	def test_registered_email_gets_a_link_unknown_does_not_and_response_is_identical(self):
+		r1, r2 = self.ask(), self.ask('orang@lain.org')
+		self.assertRedirects(r1, reverse('password-reset-done'), fetch_redirect_response=False)
+		self.assertRedirects(r2, reverse('password-reset-done'), fetch_redirect_response=False)
+		self.assertEqual(len(self.mail.outbox), 1)
+		m = self.mail.outbox[0]
+		self.assertEqual(m.to, ['maria@mdi.tl'])
+		self.assertIn(self.u.username, m.body)
+		self.assertNotIn('Lama-12345x', m.body)
+		self.assertIn('/account/reset/', m.body)
+
+	def test_full_flow_sets_password_and_clears_forced_change(self):
+		from django.test import Client
+		from main import middleware
+		from main.models import MustChangePassword
+		MustChangePassword.objects.create(user=self.u)
+		middleware.set_flag(self.u.pk, True)
+		self.ask()
+		c = Client()
+		r = c.get(self.link().replace('http://testserver', '').replace('https://testserver', ''), follow=True)
+		self.assertContains(r, 'name="new_password1"')
+		set_url = r.redirect_chain[-1][0]
+		bad = c.post(set_url, {'new_password1': '12345678', 'new_password2': '12345678'})
+		self.assertContains(bad, 'lg-alert')
+		mismatch = c.post(set_url, {'new_password1': 'Baru-98765x', 'new_password2': 'Beda-98765x'})
+		self.assertContains(mismatch, 'lg-alert')
+		default = c.post(set_url, {'new_password1': 'mdi@#2026', 'new_password2': 'mdi@#2026'})
+		self.assertContains(default, 'lg-alert')
+		ok = c.post(set_url, {'new_password1': 'Baru-98765x', 'new_password2': 'Baru-98765x'})
+		self.assertRedirects(ok, reverse('password-reset-complete'), fetch_redirect_response=False)
+		self.u.refresh_from_db()
+		self.assertTrue(self.u.check_password('Baru-98765x'))
+		self.assertFalse(MustChangePassword.objects.filter(user=self.u).exists())
+		self.assertTrue(Client().login(username=self.u.username, password='Baru-98765x'))
+
+	def test_link_is_single_use_and_tampered_link_is_invalid(self):
+		from django.test import Client
+		self.ask()
+		url = self.link().replace('http://testserver', '')
+		c = Client()
+		r = c.get(url, follow=True)
+		set_url = r.redirect_chain[-1][0]
+		c.post(set_url, {'new_password1': 'Baru-98765x', 'new_password2': 'Baru-98765x'})
+		self.assertContains(Client().get(url, follow=True), reverse('password-reset'))     # tautan lama: minta baru
+		self.assertContains(Client().get(url[:-6] + 'zzzzz/', follow=True), reverse('password-reset'))
+
+	def test_inactive_user_gets_no_mail(self):
+		self.u.is_active = False
+		self.u.save()
+		self.ask()
+		self.assertEqual(len(self.mail.outbox), 0)
+
+	def test_requests_are_throttled_per_ip(self):
+		for _ in range(15):
+			self.ask()
+		self.assertEqual(len(self.mail.outbox), 10)
+
+	def test_mail_and_pages_follow_language(self):
+		for lang, word in (('en', 'reset your password'), ('id', 'atur ulang kata sandi'), ('pt', 'repor a palavra-passe'), ('tet', 'troka password')):
+			self.client.cookies['mdi_lang'] = lang
+			self.assertContains(self.client.get(reverse('password-reset')), 'Email')
+			self.mail.outbox.clear()
+			from django.core.cache import cache
+			cache.clear()
+			self.ask()
+			self.assertIn(word, self.mail.outbox[0].subject.lower() + self.mail.outbox[0].body.lower(), lang)
+
+	def test_email_is_copied_to_the_account_when_the_employee_is_saved(self):
+		self.login('admin', self.emp('Adm'))
+		d = {'first_name': 'Maria', 'last_name': 'Silva', 'date_of_birth': '1990-05-17', 'sex': 'Feto', 'status': 1, 'nrf': '',
+			 'position': self.pos1.pk, 'division': self.div.pk, 'phone': '', 'email': 'baru@mdi.tl'}
+		r = self.client.post(reverse('employee-edit', args=[self.maria.pk]), d)
+		self.assertEqual(r.status_code, 302)
+		self.u.refresh_from_db()
+		self.assertEqual(self.u.email, 'baru@mdi.tl')

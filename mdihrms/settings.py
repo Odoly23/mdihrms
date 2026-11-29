@@ -153,6 +153,19 @@ SITE_ADDRESS = env('SITE_ADDRESS', '')
 SITE_PHONE = env('SITE_PHONE', '')
 SITE_EMAIL = env('SITE_EMAIL', '')
 
+# Email (reset kata sandi lewat email). Kata sandi email HANYA dari .env. Tanpa EMAIL_HOST_PASSWORD, email dicetak ke log (uji lokal).
+EMAIL_HOST = env('EMAIL_HOST', '')
+EMAIL_PORT = int(env('EMAIL_PORT', '465'))
+EMAIL_USE_SSL = env_bool('EMAIL_USE_SSL', True)
+EMAIL_USE_TLS = env_bool('EMAIL_USE_TLS', False)
+EMAIL_HOST_USER = env('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = env('EMAIL_HOST_PASSWORD', '')
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', EMAIL_HOST_USER or 'noreply@localhost')
+EMAIL_BACKEND = ('django.core.mail.backends.smtp.EmailBackend' if EMAIL_HOST and EMAIL_HOST_PASSWORD
+				 else 'django.core.mail.backends.console.EmailBackend')
+PASSWORD_RESET_TIMEOUT = 3600          # tautan reset berlaku 1 jam
+
 # Bonus health care tetap per sakit (US$) dan batas tahunan per pegawai (opsional; kosong = tanpa batas)
 MDI_HEALTH_BONUS = env('HEALTH_BONUS', '50')
 _limit = env('HEALTH_ANNUAL_LIMIT', '')

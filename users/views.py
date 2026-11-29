@@ -72,3 +72,83 @@ def password_change(request):
 		return redirect('account')
 	forced = MustChangePassword.objects.filter(user=request.user).exists()
 	return render(request, 'auth/change_password.html', {'title': ui.tr(lang, 'acc.pwd'), 'form': form, 'forced': forced})
+
+
+# ---------------------------------------------------------------- lupa kata sandi (lewat email)
+# Pesan "terkirim" selalu sama, ada atau tidak akun dengan email itu (tidak membocorkan siapa yang punya akun).
+# Tautan berlaku 1 jam (PASSWORD_RESET_TIMEOUT) dan hanya sekali; permintaan dibatasi per alamat IP.
+from django.contrib.auth import views as auth_views          # noqa: E402
+from django.contrib.auth.forms import PasswordResetForm, SetPasswordForm    # noqa: E402
+from django.core.cache import cache                          # noqa: E402
+from django.urls import reverse_lazy                         # noqa: E402
+
+RESET_MAX_PER_HOUR = 10
+
+
+class LocalSetPasswordForm(SetPasswordForm):
+	"""Kata sandi baru: pesan galat dalam bahasa pengguna dan kata sandi awal tidak boleh dipakai lagi."""
+
+	def __init__(self, *a, lang='tet', **kw):
+		super().__init__(*a, **kw)
+		self.lang = lang
+		for f in self.fields.values():
+			f.widget.attrs['class'] = 'form-control'
+		self.fields['new_password1'].label = ui.tr(lang, 'acc.pwd.new1')
+		self.fields['new_password2'].label = ui.tr(lang, 'acc.pwd.new2')
+		self.fields['new_password1'].help_text = ''
+
+	def clean_new_password1(self):
+		return self.cleaned_data.get('new_password1')
+
+	def clean_new_password2(self):
+		p1, p2 = self.cleaned_data.get('new_password1'), self.cleaned_data.get('new_password2')
+		if p1 and p2 and p1 != p2:
+			raise ValidationError(ui.tr(self.lang, 'acc.err.mismatch'))
+		try:
+			password_validation.validate_password(p2, self.user)
+		except ValidationError:
+			raise ValidationError(ui.tr(self.lang, 'acc.err.weak'))
+		if p2 == settings.MDI_DEFAULT_PASSWORD:
+			raise ValidationError(ui.tr(self.lang, 'acc.err.weak'))
+		return p2
+
+
+class ForgotView(auth_views.PasswordResetView):
+	template_name = 'auth/password_reset.html'
+	email_template_name = 'auth/password_reset_email.txt'
+	subject_template_name = 'auth/password_reset_subject.txt'
+	success_url = reverse_lazy('password-reset-done')
+	form_class = PasswordResetForm
+
+	def form_valid(self, form):
+		ip = self.request.META.get('REMOTE_ADDR', '?')
+		key = 'pwreset:%s' % ip
+		cache.add(key, 0, 3600)
+		try:
+			n = cache.incr(key)
+		except ValueError:
+			n = 1
+		if n > RESET_MAX_PER_HOUR:                                      # terlalu sering: tampil sama seperti berhasil, tidak mengirim
+			return redirect(self.success_url)
+		lang = ui.lang(self.request)
+		t = lambda k, **p: ui.tr(lang, k, **p)
+		self.extra_email_context = {'subject': t('pr.mail.subject'), 'm_intro': t('pr.mail.intro'), 'm_link': t('pr.mail.link'),
+			'm_expire': t('pr.mail.expire'), 'm_ignore': t('pr.mail.ignore'), 'm_user': t('pr.mail.user'), 'm_sign': 'MDI-HRMS · Mata Dalan Institute'}
+		return super().form_valid(form)
+
+
+class ConfirmView(auth_views.PasswordResetConfirmView):
+	template_name = 'auth/password_reset_confirm.html'
+	form_class = LocalSetPasswordForm
+	success_url = reverse_lazy('password-reset-complete')
+
+	def get_form_kwargs(self):
+		kw = super().get_form_kwargs()
+		kw['lang'] = ui.lang(self.request)
+		return kw
+
+	def form_valid(self, form):
+		resp = super().form_valid(form)
+		MustChangePassword.objects.filter(user=form.user).delete()      # sudah memilih kata sandi sendiri
+		middleware.set_flag(form.user.pk, False)
+		return resp

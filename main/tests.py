@@ -244,10 +244,11 @@ class PlacementTests(HrBase):
 
 	def test_staff_and_hr_only_view(self):
 		e = self.emp('Maria')
+		self.login('staff')                                                   # staf tidak boleh melihat penempatan orang lain
+		self.assertEqual(self.client.get(reverse('placement-list')).status_code, 403)
+		self.assertEqual(self.client.get(reverse('placement-history', args=[e.pk])).status_code, 403)
 		for g in ('staff', 'administrasaun'):
 			self.login(g)
-			self.assertEqual(self.client.get(reverse('placement-list')).status_code, 200, g)
-			self.assertEqual(self.client.get(reverse('placement-history', args=[e.pk])).status_code, 200, g)
 			self.assertEqual(self.client.get(reverse('placement-new', args=[e.pk])).status_code, 403, g)
 			self.assertEqual(self.post(e).status_code, 403, g)
 		self.assertEqual(Kolokasaun.objects.count(), 0)
@@ -357,7 +358,7 @@ class NavbarRoleTests(HrBase):
 			'admin': dict(kiosk=True, cards=True, leave_all=True, place=True, directory=True),
 			'director': dict(kiosk=False, cards=False, leave_all=True, place=True, directory=True),
 			'administrasaun': dict(kiosk=False, cards=False, leave_all=True, place=True, directory=True),
-			'staff': dict(kiosk=False, cards=False, leave_all=False, place=True, directory=False),
+			'staff': dict(kiosk=False, cards=False, leave_all=False, place=False, directory=False),
 		}
 		for g, want in matrix.items():
 			h = self.html(g)
@@ -1018,6 +1019,8 @@ class NoTetunLeftoverTests(HrBase):
 		dev = ScanDevice.objects.create(name='Door', key_sha256=svc.hash_key(svc.new_device_key()))
 		ScanLog.objects.create(scanned_at=timezone.now(), code='invalid', device=dev,                  # disimpan dalam Tetun saat scan terjadi
 			message="Kartaun ida-ne'e laos kartaun absensia ne'ebé válidu.")
+		from health.models import HealthWindow
+		HealthWindow.objects.update_or_create(pk=1, defaults={'is_open': True})
 		self.login('admin', self.emp('Admin'))
 
 	def urls(self):

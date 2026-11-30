@@ -19,7 +19,7 @@ _DEFAULTS = {
 	'LEAVE_APPROVER_GROUPS': ['admin', 'director'],
 	'LEAVE_VIEW_ALL_GROUPS': _SEE_ALL,
 	'PLACEMENT_EDIT_GROUPS': ['admin', 'director'],
-	'PLACEMENT_VIEW_GROUPS': _ALL,
+	'PLACEMENT_VIEW_GROUPS': _SEE_ALL,                 # staf tidak melihat penempatan orang lain
 	'DIRECTORY_GROUPS': _SEE_ALL,                      # daftar staf per grup/jabatan dan detailnya
 	'ASSET_MANAGER_GROUPS': ['admin', 'administrasaun'],   # mendaftarkan, menyerahkan, menerima kembali, merapikan di rak
 	'ASSET_VIEW_ALL_GROUPS': _SEE_ALL,
@@ -29,6 +29,7 @@ _DEFAULTS = {
 	'HEALTH_DIRECTOR_APPROVER_GROUPS': ['admin'],       # klaim milik direktur hanya disetujui admin sistem
 	'HEALTH_PAYER_GROUPS': ['admin', 'administrasaun'], # administrasi mengurus pembayaran klaim yang sudah disetujui
 	'HEALTH_VIEW_ALL_GROUPS': _SEE_ALL,
+	'HEALTH_WINDOW_GROUPS': ['admin', 'administrasaun'],   # membuka dan menutup pengajuan klaim (bawaan: tertutup sampai dibuka)
 	'KTS_REGISTER_GROUPS': ['staff'],                  # staf (termasuk resepsionis) mendaftarkan surat masuk
 	'KTS_VERIFY_GROUPS': ['administrasaun', 'admin'],  # administrasi memverifikasi surat masuk dan surat keluar
 	'KTS_DISPOSE_GROUPS': ['director', 'admin'],       # direktur: disposisi/despacho surat masuk dan persetujuan surat keluar

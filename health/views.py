@@ -16,7 +16,7 @@ from . import services
 from .forms import ClaimForm
 from .models import HealthClaim, STATUSES
 
-REQUEST, APPROVER, VIEW_ALL, PAYER = 'HEALTH_REQUEST_GROUPS', 'HEALTH_APPROVER_GROUPS', 'HEALTH_VIEW_ALL_GROUPS', 'HEALTH_PAYER_GROUPS'
+REQUEST, APPROVER, VIEW_ALL, PAYER, WINDOW = 'HEALTH_REQUEST_GROUPS', 'HEALTH_APPROVER_GROUPS', 'HEALTH_VIEW_ALL_GROUPS', 'HEALTH_PAYER_GROUPS', 'HEALTH_WINDOW_GROUPS'
 BADGE = {'pending': 'warning', 'approved': 'info', 'rejected': 'danger', 'paid': 'success'}
 
 
@@ -41,6 +41,7 @@ def my_claims(request):
 	claims = list(HealthClaim.objects.filter(employee=emp).order_by('-claim_date', '-id')[:100]) if emp else []
 	return render(request, 'health/list.html', {
 		'title': ui.tr(lang, 'hl.title.mine'), 'rows': _decorate(claims, lang), 'mode': 'mine', 'emp': emp, 'bonus': services.bonus_amount(),
+		'window_open': services.is_open(), 'window': services.window(), 'can_window': roles.has_role(request.user, WINDOW),
 		'summary': services.year_summary(emp, _today().year) if emp else None})
 
 
@@ -50,6 +51,9 @@ def claim_new(request):
 	emp = roles.linked_employee(request.user)
 	if not emp:
 		messages.error(request, ui.tr(lang, 'leave.msg.unlinked'))
+		return redirect('health-mine')
+	if not services.is_open():                                  # pengajuan ditutup: staf hanya melihat; GET dan POST sama-sama ditolak
+		messages.warning(request, ui.tr(lang, 'hw.closed_msg'))
 		return redirect('health-mine')
 	form = ClaimForm(request.POST or None, request.FILES or None, employee=emp, lang=lang, today=_today())
 	if request.method == 'POST' and form.is_valid():
@@ -146,3 +150,32 @@ def receipt(request, pk):
 	resp['X-Content-Type-Options'] = 'nosniff'
 	resp['Cache-Control'] = 'private, no-store'
 	return resp
+
+
+
+@roles.role_required(WINDOW)
+def window_page(request):
+	"""Buka/tutup pengajuan klaim health care (administrator). Bawaan tertutup."""
+	lang = ui.lang(request)
+	from .models import HealthWindowEvent
+	if request.method == 'POST':
+		opened = request.POST.get('action') == 'open'
+		until = None
+		raw = request.POST.get('until', '').strip()
+		if opened and raw:
+			try:
+				until = datetime.date.fromisoformat(raw)
+			except ValueError:
+				messages.error(request, ui.tr(lang, 'err.invalid_date'))
+				return redirect('health-window')
+			if until < _today():
+				messages.error(request, ui.tr(lang, 'hw.err.past'))
+				return redirect('health-window')
+		services.set_window(request.user, opened, until, request.POST.get('note', ''))
+		messages.success(request, ui.tr(lang, 'hw.opened' if opened else 'hw.closed'))
+		return redirect('health-window')
+	events = list(HealthWindowEvent.objects.select_related('by')[:30])
+	for e in events:
+		e.text = ui.tr(lang, 'hw.ev.open' if e.opened else 'hw.ev.close')
+	return render(request, 'health/window.html', {'title': ui.tr(lang, 'hw.title'), 'open': services.is_open(), 'window': services.window(),
+		'events': events, 'today': _today()})

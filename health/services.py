@@ -7,7 +7,7 @@ from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
 
-from .models import HealthClaim
+from .models import HealthClaim, HealthWindow, HealthWindowEvent
 
 MAX_AGE_DAYS = 90
 DEFAULT_BONUS = Decimal('50.00')
@@ -133,3 +133,27 @@ def pending_count(user=None, exclude_employee_id=None):
 	if roles.has_role(user, 'HEALTH_DIRECTOR_APPROVER_GROUPS'):
 		cond |= director
 	return qs.filter(cond).distinct().count()
+
+
+
+def window():
+	return HealthWindow.objects.first()
+
+
+def is_open(today=None):
+	"""Apakah pengajuan klaim sedang dibuka (belum pernah dibuka = tertutup; lewat tanggal `until` = tertutup)."""
+	w = window()
+	if not w or not w.is_open:
+		return False
+	today = today or timezone.localdate()
+	return w.until is None or today <= w.until
+
+
+@transaction.atomic
+def set_window(user, opened, until=None, note='', now=None):
+	now = now or timezone.now()
+	w = HealthWindow.objects.select_for_update().first() or HealthWindow()
+	w.is_open, w.until, w.note, w.changed_by, w.changed_at = bool(opened), (until if opened else None), (note or '')[:200], user, now
+	w.save()
+	HealthWindowEvent.objects.create(opened=bool(opened), until=w.until, note=w.note, by=user, at=now)
+	return w

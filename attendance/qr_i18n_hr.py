@@ -415,3 +415,30 @@ USERS = {
 	'ug.err.self': ('Ita labele troka grupu ita-nia konta rasik.', 'You cannot change the group of your own account.', 'Anda tidak bisa mengubah grup akun sendiri.', 'Não pode alterar o grupo da sua própria conta.'),
 	'ug.err.last_admin': ('Admin sistema ikus labele hasai.', 'The last system admin cannot be demoted.', 'Admin sistem terakhir tidak boleh diturunkan.', 'O último administrador de sistema não pode ser rebaixado.'),
 }
+
+
+HEALTH_WINDOW = {
+	'hw.title': ('Loke/taka husu klaim saúde', 'Open / close health care claims', 'Buka / tutup klaim health care', 'Abrir / fechar pedidos de saúde'),
+	'hw.manage': ('Loke/taka klaim', 'Open / close claims', 'Buka / tutup klaim', 'Abrir / fechar pedidos'),
+	'hw.status': ('Estadu atuál', 'Current status', 'Status saat ini', 'Estado atual'),
+	'hw.st.open': ('Loke', 'Open', 'Dibuka', 'Aberto'),
+	'hw.st.closed': ('Taka', 'Closed', 'Ditutup', 'Fechado'),
+	'hw.until': ('to\'o {date}', 'until {date}', 'sampai {date}', 'até {date}'),
+	'hw.closed_hint': ('Husu klaim taka hela. Hein administradór loke dahuluk; ita bele haree deit ita-nia klaim.', 'Claim requests are closed. Wait until the administrator opens them; you can still see your own claims.',
+					   'Pengajuan klaim sedang ditutup. Tunggu sampai administrator membukanya; Anda tetap bisa melihat klaim Anda.', 'Os pedidos estão fechados. Aguarde que o administrador os abra; pode ver os seus pedidos.'),
+	'hw.closed_msg': ('Husu klaim taka hela. Hein administradór loke.', 'Claim requests are closed. Wait for the administrator to open them.', 'Pengajuan klaim sedang ditutup. Tunggu administrator membukanya.', 'Os pedidos estão fechados. Aguarde que o administrador os abra.'),
+	'hw.explain': ('Bainhira taka, funsionáriu bele haree deit sira-nia klaim. Loke ho prazu opsionál: taka automátiku depois data ne\'e.',
+				   'While closed, staff can only view their own claims. Open it with an optional end date: it closes automatically after that date.',
+				   'Saat ditutup, staf hanya bisa melihat klaim miliknya. Buka dengan tanggal akhir opsional: otomatis tertutup setelah tanggal itu.',
+				   'Enquanto fechado, o pessoal só vê os seus pedidos. Abra com uma data final opcional: fecha automaticamente depois dessa data.'),
+	'hw.f.until': ('Loke to\'o data (opsionál)', 'Open until (optional)', 'Dibuka sampai (opsional)', 'Aberto até (opcional)'),
+	'hw.f.until_hint': ('Husik mamuk = loke to\'o taka manuál.', 'Leave empty = open until closed manually.', 'Kosongkan = terbuka sampai ditutup manual.', 'Vazio = aberto até ser fechado manualmente.'),
+	'hw.f.note_ph': ('Ezemplu: klaim fulan Dezembru', 'Example: December claims', 'Contoh: klaim bulan Desember', 'Exemplo: pedidos de dezembro'),
+	'hw.btn.open': ('Loke', 'Open', 'Buka', 'Abrir'),
+	'hw.btn.close': ('Taka', 'Close', 'Tutup', 'Fechar'),
+	'hw.opened': ('Husu klaim loke ona.', 'Claim requests are now open.', 'Pengajuan klaim dibuka.', 'Pedidos abertos.'),
+	'hw.closed': ('Husu klaim taka ona.', 'Claim requests are now closed.', 'Pengajuan klaim ditutup.', 'Pedidos fechados.'),
+	'hw.ev.open': ('Loke', 'Opened', 'Dibuka', 'Aberto'),
+	'hw.ev.close': ('Taka', 'Closed', 'Ditutup', 'Fechado'),
+	'hw.err.past': ('Data remata labele iha pasadu.', 'The end date cannot be in the past.', 'Tanggal akhir tidak boleh di masa lalu.', 'A data final não pode estar no passado.'),
+}

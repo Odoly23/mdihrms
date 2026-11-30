@@ -1,0 +1,33 @@
+{% extends "main/layout.html" %}
+{% load qr_i18n %}
+{% block content %}
+<div class="breadcrumb-holder"><div class="container"><ul class="breadcrumb">
+	<li class="breadcrumb-item"><a href="{% url 'home' %}">{% t 'ui.nav.home' %}</a></li>
+	<li class="breadcrumb-item"><a href="{% url 'health-all' %}">{% t 'hl.title.all' %}</a></li>
+	<li class="breadcrumb-item active">{{ title|upper }}</li></ul></div></div>
+<div class="container"><br/>
+<div class="row"><div class="col-12 col-lg-6 mb-3"><div class="card shadow-lg pt-1 qr-border rounded">
+	<div class="card-header"><i class="fa fa-unlock-alt"></i> {{ title|upper }}</div>
+	<div class="card-body">
+		<p class="mb-2">{% t 'hw.status' %}:
+			{% if open %}<span class="badge badge-success rounded-pill px-3"><i class="fa fa-unlock"></i> {% t 'hw.st.open' %}</span>{% if window.until %} <small class="text-muted">{% t 'hw.until' date=window.until|date:"d/m/Y" %}</small>{% endif %}
+			{% else %}<span class="badge badge-danger rounded-pill px-3"><i class="fa fa-lock"></i> {% t 'hw.st.closed' %}</span>{% endif %}</p>
+		<p class="small text-muted">{% t 'hw.explain' %}</p>
+		<form method="post">{% csrf_token %}
+			<div class="form-group"><label for="hw-until">{% t 'hw.f.until' %}</label>
+				<input type="date" name="until" id="hw-until" class="form-control" min="{{ today|date:'Y-m-d' }}"><small class="text-muted">{% t 'hw.f.until_hint' %}</small></div>
+			<div class="form-group"><label for="hw-note">{% t 'th.note' %}</label>
+				<input name="note" id="hw-note" class="form-control" maxlength="200" value="{{ window.note }}" placeholder="{% t 'hw.f.note_ph' %}"></div>
+			<button class="btn btn-success" name="action" value="open" type="submit"><i class="fa fa-unlock"></i> {% t 'hw.btn.open' %}</button>
+			<button class="btn btn-danger" name="action" value="close" type="submit"><i class="fa fa-lock"></i> {% t 'hw.btn.close' %}</button>
+		</form>
+	</div>
+</div></div>
+<div class="col-12 col-lg-6 mb-3"><div class="card shadow-lg pt-1 qr-border rounded">
+	<div class="card-header"><i class="fa fa-history"></i> {% t 'as.history' %}</div>
+	<ul class="list-group list-group-flush small">{% for e in events %}<li class="list-group-item"><b>{{ e.text }}</b>{% if e.until %} · {% t 'hw.until' date=e.until|date:"d/m/Y" %}{% endif %}<br/>
+		<span class="text-muted">{{ e.by.username|default:"-" }} · {{ e.at|date:"d/m/Y H:i" }}</span>{% if e.note %}<br/>{{ e.note }}{% endif %}</li>
+		{% empty %}<li class="list-group-item text-muted">{% t 'none.data' %}</li>{% endfor %}</ul>
+</div></div></div>
+</div>
+{% endblock %}

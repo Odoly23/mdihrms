@@ -13,7 +13,7 @@ from leave.models import Leaves
 from main.tests import HrBase
 
 from . import services
-from .models import HealthClaim
+from .models import HealthClaim, HealthWindow, HealthWindowEvent
 
 PDF = b'%PDF-1.4\n%fake but valid header\n'
 PNG = b'\x89PNG\r\n\x1a\n' + b'\x00' * 20
@@ -30,6 +30,7 @@ class HealthBase(HrBase):
 		self.addCleanup(self._ov.disable)
 		self.maria = self.emp('Maria', 'Silva')
 		self.boss = self.emp('Bos', 'Besar')
+		HealthWindow.objects.update_or_create(pk=1, defaults={'is_open': True})        # pengajuan dibuka administrator
 
 	def today(self):
 		return timezone.localdate()
@@ -421,3 +422,51 @@ class DirectorClaimTests(HealthBase):
 		self.client.post(reverse('health-pay', args=[self.dclaim.pk]))
 		self.dclaim.refresh_from_db()
 		self.assertEqual(self.dclaim.status, 'paid')
+
+
+class WindowTests(HealthBase):
+	"""Pengajuan klaim hanya jalan saat dibuka administrator; staf tetap bisa melihat klaim miliknya."""
+
+	def setUp(self):
+		super().setUp()
+		HealthWindow.objects.all().delete()                                   # bawaan: tertutup
+
+	def test_closed_by_default_blocks_staff_but_not_viewing(self):
+		self.login('staff', self.maria)
+		r = self.client.get(reverse('health-mine'))
+		self.assertEqual(r.status_code, 200)
+		self.assertNotContains(r, 'btn-mdi" href="%s' % reverse('health-new'))
+		self.assertContains(r, 'fa-lock')
+		self.assertRedirects(self.client.get(reverse('health-new')), reverse('health-mine'))
+		self.assertEqual(self.client.post(reverse('health-new'), self.data()).status_code, 302)
+		self.assertEqual(HealthClaim.objects.count(), 0)
+
+	def test_only_window_groups_can_toggle(self):
+		for g in ('staff', 'director'):
+			self.login(g, self.emp('X' + g))
+			self.assertEqual(self.client.get(reverse('health-window')).status_code, 403, g)
+			self.assertEqual(self.client.post(reverse('health-window'), {'action': 'open'}).status_code, 403, g)
+		self.assertFalse(services.is_open())
+		self.login('administrasaun', self.emp('Adm'))
+		self.client.post(reverse('health-window'), {'action': 'open'})
+		self.assertTrue(services.is_open())
+
+	def test_open_then_staff_can_submit_then_close(self):
+		admin = self.user('admin', self.emp('Boss'))
+		services.set_window(admin, True, note='Des')
+		self.login('staff', self.maria)
+		self.assertRedirects(self.submit(), reverse('health-mine'))
+		self.assertEqual(HealthClaim.objects.count(), 1)
+		services.set_window(admin, False)
+		self.submit()
+		self.assertEqual(HealthClaim.objects.count(), 1)
+		self.assertEqual(list(HealthWindowEvent.objects.values_list('opened', flat=True)), [False, True])
+
+	def test_until_date_auto_closes_and_past_date_rejected(self):
+		d = self.today()
+		services.set_window(self.user('admin'), True, until=d)
+		self.assertTrue(services.is_open(d))
+		self.assertFalse(services.is_open(d + datetime.timedelta(days=1)))
+		self.login('admin', self.emp('Boss'))
+		self.client.post(reverse('health-window'), {'action': 'open', 'until': (d - datetime.timedelta(days=1)).isoformat()})
+		self.assertEqual(HealthWindowEvent.objects.count(), 1)               # tanggal lampau ditolak

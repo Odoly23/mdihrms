@@ -1479,7 +1479,7 @@ class PerformanceTests(QRBase):
 			self.scan(MON, 9, 0)                                              # terlambat
 		stale = self.client.get(url, {'year': 2026, 'month': 11}).json()['divisions']['series'][1]['data']
 		self.assertEqual(stale, first)                                         # masih hasil cache (maks. 60 detik)
-		with override_settings(ATTENDANCE_REPORT_CACHE_SECONDS=0):
+		with override_settings(ATTENDANCE_REPORT_CACHE_SECONDS=0), mock.patch.object(timezone, 'now', lambda: at(MON, 10)):
 			fresh = self.client.get(url, {'year': 2026, 'month': 11}).json()['divisions']['series'][1]['data']
 		self.assertEqual(fresh, [1])
 

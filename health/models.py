@@ -41,3 +41,25 @@ class HealthClaim(models.Model):
 
 	def __str__(self):
 		return '%s %s US$%s' % (self.employee, self.claim_date, self.amount)
+
+
+class HealthWindow(models.Model):
+	"""Saklar pengajuan klaim (satu baris). Bawaan TERTUTUP: staf baru bisa mengajukan setelah administrator membukanya.
+	`until` (opsional) menutup otomatis setelah tanggal itu."""
+	is_open = models.BooleanField(default=False)
+	until = models.DateField(null=True, blank=True)
+	note = models.CharField(max_length=200, blank=True)
+	changed_by = models.ForeignKey('auth.User', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+	changed_at = models.DateTimeField(null=True, blank=True)
+
+
+class HealthWindowEvent(models.Model):
+	"""Riwayat buka/tutup pengajuan klaim (bukti audit)."""
+	opened = models.BooleanField()
+	until = models.DateField(null=True, blank=True)
+	note = models.CharField(max_length=200, blank=True)
+	by = models.ForeignKey('auth.User', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+	at = models.DateTimeField()
+
+	class Meta:
+		ordering = ['-at', '-id']

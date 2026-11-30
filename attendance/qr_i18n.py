@@ -469,6 +469,8 @@ from attendance.qr_i18n_hr import RESET_MAIL as _RESET_MAIL  # noqa: E402  (lupa
 MESSAGES.update(_RESET_MAIL)
 from attendance.qr_i18n_hr import USERS as _USERS  # noqa: E402  (pengelolaan pengguna oleh admin)
 MESSAGES.update(_USERS)
+from attendance.qr_i18n_hr import HEALTH_WINDOW as _HW  # noqa: E402  (buka/tutup klaim)
+MESSAGES.update(_HW)
 
 
 def tr(lang, key, **params):

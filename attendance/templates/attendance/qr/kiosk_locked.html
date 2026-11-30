@@ -1,0 +1,7 @@
+{% load qr_i18n %}<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>MDI</title>
+<style>body{font-family:'Segoe UI',Tahoma,sans-serif;margin:0;padding:32px 20px;color:#26231f;background:#f4f2ee}
+main{max-width:520px;margin:8vh auto 0;background:#fff;border-top:4px solid #2f7d1f;border-radius:12px;padding:28px;box-shadow:0 2px 10px rgba(0,0,0,.06);text-align:center}
+h1{margin:0 0 8px;color:#1d5c12;font-size:1.4rem}.ic{font-size:44px}button{background:#2f7d1f;color:#fff;border:0;border-radius:8px;padding:12px 22px;font-size:1rem;cursor:pointer}a{color:#1d5c12}</style></head>
+<body><main><div class="ic">&#x1F512;</div><h1>{% t 'kl.locked_title' %}</h1><p>{% t 'kl.locked_msg' %}</p><p><a href="{% url 'login' %}?next={% url 'qr-kiosk' %}">{% t 'kl.admin_login' %}</a></p></main></body></html>

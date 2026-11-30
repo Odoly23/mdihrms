@@ -4,6 +4,7 @@ from . import views_qr as v
 urlpatterns = [
 	# halaman kiosk (tanpa login; scan hanya dari jaringan kantor dan PC yang dipasangkan admin)
 	path('kiosk/', v.kiosk, name="qr-kiosk"),
+	path('kiosk/open/<str:token>/', v.kiosk_open, name="qr-kiosk-open"),
 	path('kiosk/scan/', v.kiosk_scan, name="qr-kiosk-scan"),
 	path('kiosk/check/', v.kiosk_check, name="qr-kiosk-check"),
 
@@ -13,6 +14,7 @@ urlpatterns = [
 	path('today/review/<int:pk>/', v.scan_review, name="qr-scan-review"),
 
 	path('devices/', v.devices, name="qr-devices"),
+	path('devices/link/', v.device_link_create, name="qr-device-link"),
 	path('devices/pair/', v.device_pair, name="qr-device-pair"),
 	path('devices/<int:pk>/toggle/', v.device_toggle, name="qr-device-toggle"),
 	path('devices/net/add/', v.net_add, name="qr-net-add"),

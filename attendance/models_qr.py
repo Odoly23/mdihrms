@@ -2,7 +2,7 @@ from django.db import models
 from django.contrib.auth.models import User
 from employee.models import Employee
 
-__all__ = ['QRCard', 'ScanDevice', 'AttendanceTime', 'ScanLog', 'OfficeNetwork']
+__all__ = ['QRCard', 'ScanDevice', 'KioskLink', 'AttendanceTime', 'ScanLog', 'OfficeNetwork']
 
 
 class QRCard(models.Model):
@@ -35,6 +35,21 @@ class ScanDevice(models.Model):
 
 	def __str__(self):
 		return self.name
+
+
+class KioskLink(models.Model):
+	"""Tautan sekali pakai (maks. beberapa jam) yang dibuat admin untuk memasangkan PC kiosk tanpa admin duduk di PC itu.
+	Hanya SHA-256 tokennya yang disimpan; sekali dipakai langsung hangus."""
+	token_sha256 = models.CharField(max_length=64, unique=True)
+	name = models.CharField(max_length=100)
+	expires_at = models.DateTimeField()
+	used_at = models.DateTimeField(null=True, blank=True)
+	device = models.ForeignKey('ScanDevice', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+	created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+	created_at = models.DateTimeField(auto_now_add=True)
+
+	class Meta:
+		ordering = ['-id']
 
 
 class AttendanceTime(models.Model):

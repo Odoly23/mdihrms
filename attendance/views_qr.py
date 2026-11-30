@@ -27,7 +27,7 @@ from leave.models import Leaves
 from attendance import qr_i18n as i18n
 from attendance import qr_service as svc
 from attendance.models import Attendance
-from attendance.models_qr import AttendanceTime, OfficeNetwork, QRCard, ScanDevice, ScanLog
+from attendance.models_qr import AttendanceTime, KioskLink, OfficeNetwork, QRCard, ScanDevice, ScanLog
 
 
 # ============================================================ akses
@@ -125,7 +125,13 @@ def _set_kiosk_cookie(resp, request, key):
 
 def kiosk(request):
 	"""Halaman layar penuh untuk PC pintu kantor. Halamannya sendiri tidak berisi data; yang dilindungi adalah
-	endpoint scan (jaringan kantor + PC yang dipasangkan admin)."""
+	endpoint scan (jaringan kantor + PC yang dipasangkan admin). Hanya PC yang sudah dipasangkan admin, atau admin sendiri,
+	yang boleh membukanya; yang lain mendapat halaman terkunci."""
+	device = svc.device_from_request(request)
+	if not device and not svc.in_groups(request.user, svc.conf('DEVICE_GROUPS')):
+		resp = render(request, 'attendance/qr/kiosk_locked.html', {'lang': _lang(request), 'langs': i18n.LANGS}, status=403)
+		resp['Cache-Control'] = 'no-store'
+		return resp
 	resp = render(request, 'attendance/qr/kiosk.html', {
 		'notice': _holiday_notice(),
 		'tz': svc.conf('TIME_ZONE'), 'late_after': svc.conf('LATE_AFTER'), 'work_end': svc.conf('WORK_END'),
@@ -267,13 +273,50 @@ def scan_review(request, pk):
 @qr_access('DEVICE_GROUPS')
 def devices(request):
 	my_ip = svc.client_ip(request)
+	new_link = request.session.pop('kiosk_link', None)
 	settings_nets = svc.allowed_nets()
 	return render(request, 'attendance/qr/devices.html', _page(
 		request, 'dev.title', devices=ScanDevice.objects.order_by('-id'), this_device=svc.device_from_request(request),
 		active='devices', my_ip=my_ip or '?', my_ip_ok=bool(my_ip) and svc.ip_allowed(my_ip),
 		networks=OfficeNetwork.objects.order_by('-id'),
 		settings_nets=', '.join(settings_nets) if settings_nets else '', network_open=settings_nets is None,
-		ip_check=svc.network_enforced()))
+		ip_check=svc.network_enforced(), new_link=new_link,
+		links=KioskLink.objects.select_related('device').order_by('-id')[:10], now=timezone.now()))
+
+
+@qr_access('DEVICE_GROUPS')
+@require_POST
+def device_link_create(request):
+	"""Admin membuat tautan sekali pakai untuk PC kiosk; tautan lengkap hanya ditampilkan sekali (disimpan di sesi)."""
+	try:
+		hours = int(request.POST.get('hours') or 24)
+	except ValueError:
+		hours = 24
+	link, raw = svc.create_kiosk_link(request.user, request.POST.get('name', ''), hours)
+	request.session['kiosk_link'] = {'url': request.build_absolute_uri(reverse('qr-kiosk-open', args=[raw])), 'until': link.expires_at.isoformat()}
+	return redirect('qr-devices')
+
+
+def kiosk_open(request, token):
+	"""Dibuka di PC kiosk dari tautan admin. GET hanya menampilkan tombol konfirmasi (pratinjau WhatsApp/email tidak menghanguskan
+	tautan); POST memasangkan PC, menitipkan cookie, lalu masuk ke halaman kiosk."""
+	lang = _lang(request)
+	ctx = {'lang': lang, 'langs': i18n.LANGS, 'token': token}
+	link = svc.peek_kiosk_link(token)
+	if request.method == 'POST':
+		dev, key = svc.redeem_kiosk_link(token)
+		if not dev:
+			link = None
+		else:
+			resp = redirect(reverse('qr-kiosk') + '?fs=1')
+			_set_kiosk_cookie(resp, request, key)
+			resp['Cache-Control'] = 'no-store'
+			return resp
+	resp = render(request, 'attendance/qr/kiosk_open.html', dict(ctx, link=link), status=200 if link else 410)
+	resp['Cache-Control'] = 'no-store'
+	resp['Referrer-Policy'] = 'no-referrer'
+	resp['X-Frame-Options'] = 'DENY'
+	return resp
 
 
 @qr_access('DEVICE_GROUPS')

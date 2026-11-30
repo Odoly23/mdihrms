@@ -857,3 +857,46 @@ def board(d, division_id=None):
 			by_div.setdefault(c['division'] or '-', dict.fromkeys(groups, 0))[k] += 1
 	return {'off': off, 'groups': groups, 'counts': {k: len(v) for k, v in groups.items()},
 			'total': sum(len(v) for v in groups.values()), 'divisions': dict(sorted(by_div.items()))}
+
+
+# ---------------------------------------------------------------- tautan pemasangan PC kiosk
+
+KIOSK_LINK_MAX_HOURS = 72
+
+
+def create_kiosk_link(user, name='', hours=24, now=None):
+	"""Admin membuat tautan sekali pakai. Mengembalikan (objek, token mentah); token mentah hanya tampil sekali."""
+	from attendance.models_qr import KioskLink
+	now = now or timezone.now()
+	hours = max(1, min(int(hours or 24), KIOSK_LINK_MAX_HOURS))
+	raw = secrets.token_urlsafe(32)
+	link = KioskLink.objects.create(token_sha256=hash_key(raw), name=(name or '').strip()[:100], created_by=user,
+									expires_at=now + datetime.timedelta(hours=hours))
+	return link, raw
+
+
+def peek_kiosk_link(raw, now=None):
+	"""Tautan yang masih berlaku (belum dipakai dan belum kedaluwarsa), atau None. Tidak mengubah apa pun."""
+	from attendance.models_qr import KioskLink
+	now = now or timezone.now()
+	link = KioskLink.objects.filter(token_sha256=hash_key(raw or '')).first()
+	if link and link.used_at is None and link.expires_at > now:
+		return link
+	return None
+
+
+def redeem_kiosk_link(raw, now=None):
+	"""Memakai tautan: membuat ScanDevice dan menghanguskan tautan. Mengembalikan (device, kunci mentah) atau (None, None)."""
+	from django.db import transaction
+	from attendance.models_qr import KioskLink, ScanDevice
+	now = now or timezone.now()
+	with transaction.atomic():
+		link = KioskLink.objects.select_for_update().filter(token_sha256=hash_key(raw or '')).first()
+		if not link or link.used_at is not None or link.expires_at <= now:
+			return None, None
+		key = new_device_key()
+		dev = ScanDevice.objects.create(name=link.name or 'Kiosk', key_sha256=hash_key(key), datetime=now,
+										user=link.created_by, rotated_at=now)
+		link.used_at, link.device = now, dev
+		link.save(update_fields=['used_at', 'device'])
+	return dev, key

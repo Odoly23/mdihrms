@@ -8,7 +8,7 @@ from django.contrib.auth.models import Group, User
 from django.core.cache import cache
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import escape
@@ -19,7 +19,7 @@ from custom.models import Position, Status
 from leave.models import LeaveType, Leaves
 from attendance import qr_service as svc
 from attendance.models import Attendance, AttendanceDiv, AttendanceStatus, NacionalHoliday, Tolerance, Year
-from attendance.models_qr import AttendanceTime, OfficeNetwork, QRCard, ScanDevice, ScanLog
+from attendance.models_qr import AttendanceTime, KioskLink, OfficeNetwork, QRCard, ScanDevice, ScanLog
 
 DILI = ZoneInfo('Asia/Dili')
 MON = datetime.date(2026, 11, 9)      # Senin
@@ -37,6 +37,12 @@ class QRBase(TestCase):
 		dev = ScanDevice.objects.create(name=name, key_sha256=svc.hash_key(key), rotated_at=timezone.now())
 		self.client.cookies['mdi_kiosk'] = key
 		return dev, key
+
+	def kiosk_get(self):
+		"""Halaman kiosk hanya terbuka untuk PC yang sudah dipasangkan admin."""
+		if 'mdi_kiosk' not in self.client.cookies:
+			self.pair()
+		return self.client.get(reverse('qr-kiosk'))
 
 	def post_scan(self, body, **extra):
 		return self.client.post(reverse('qr-kiosk-scan'), data=body, content_type='application/json', HTTP_X_KIOSK='1', **extra)
@@ -318,7 +324,7 @@ class ViewTests(QRBase):
 		return self.post_scan({'code': code})
 
 	def test_kiosk_page_is_public_and_hardened(self):
-		r = self.client.get(reverse('qr-kiosk'))
+		r = self.kiosk_get()
 		self.assertEqual(r.status_code, 200)
 		self.assertContains(r, 'id="clock"')
 		self.assertContains(r, 'Asia/Dili')
@@ -331,11 +337,11 @@ class ViewTests(QRBase):
 
 	@override_settings(ATTENDANCE_ALLOW_CAMERA=True)
 	def test_camera_only_when_allowed(self):
-		self.assertContains(self.client.get(reverse('qr-kiosk')), 'data-camera="1"')
+		self.assertContains(self.kiosk_get(), 'data-camera="1"')
 
 	@override_settings(ATTENDANCE_ALLOW_CAMERA=False)
 	def test_camera_can_be_turned_off(self):
-		r = self.client.get(reverse('qr-kiosk'))
+		r = self.kiosk_get()
 		self.assertContains(r, 'data-camera=""')
 		self.assertContains(r, 'id="k-scan"')                             # panel tetap ada untuk alat USB
 		self.assertNotContains(r, 'jsqr.min.js')
@@ -791,7 +797,7 @@ class I18nTests(QRBase):
 
 	def test_kiosk_has_flags_in_top_bar_and_all_languages(self):
 		import json
-		r = self.client.get(reverse('qr-kiosk'))
+		r = self.kiosk_get()
 		html = r.content.decode()
 		header = html[html.index('<header'):html.index('</header>')]
 		self.assertEqual(header.count('data-lang='), 4)         # bendera ada di topbar kanan
@@ -804,7 +810,7 @@ class I18nTests(QRBase):
 
 	def test_kiosk_initial_language_follows_cookie(self):
 		self.client.cookies['mdi_lang'] = 'pt'
-		r = self.client.get(reverse('qr-kiosk'))
+		r = self.kiosk_get()
 		self.assertContains(r, '<html lang="pt">')
 		self.assertContains(r, 'ASSIDUIDADE DOS FUNCIONÁRIOS')
 
@@ -1171,7 +1177,7 @@ class ResponsiveTests(QRBase):
 
 	def test_standalone_pages_have_viewport_meta(self):
 		self.login_admin()
-		kiosk = self.client.get(reverse('qr-kiosk')).content.decode()
+		kiosk = self.kiosk_get().content.decode()
 		cards = self.client.post(reverse('qr-card-print'), {'ids': [self.emp.pk]}).content.decode()
 		for html in (kiosk, cards):
 			self.assertIn('name="viewport" content="width=device-width, initial-scale=1', html)
@@ -1349,7 +1355,7 @@ class SecurityTests(QRBase):
 		self.pair()
 		self.assertEqual(self.client.post(reverse('qr-card-print'), {'ids': [self.emp.pk]})['Cache-Control'], 'no-store')
 		self.assertEqual(self.client.get(reverse('qr-api-dash'))['Cache-Control'], 'no-store')
-		self.assertEqual(self.client.get(reverse('qr-kiosk'))['Cache-Control'], 'no-store')
+		self.assertEqual(self.kiosk_get()['Cache-Control'], 'no-store')
 
 	# ---------- pemeliharaan dan konfigurasi
 	def test_prune_scanlogs_command(self):
@@ -2008,7 +2014,7 @@ class BurstTests(QRBase):
 		self.assertTrue(all(o['ok'] for o in out))
 
 	def test_kiosk_page_has_recent_strip_and_flag_text_in_all_languages(self):
-		r = self.client.get(reverse('qr-kiosk'))
+		r = self.kiosk_get()
 		self.assertContains(r, 'id="recent"')
 		bundle = r.context['bundle']
 		for lang in ('tet', 'en', 'id', 'pt'):
@@ -2223,14 +2229,14 @@ class KioskHolidayNoticeTests(QRBase):
 
 	def test_page_embeds_tomorrows_holiday_and_the_banner_element(self):
 		with self.day(datetime.date(2026, 11, 11)):
-			html = self.client.get(reverse('qr-kiosk')).content.decode()
+			html = self.kiosk_get().content.decode()
 		self.assertIn('id="k-notice"', html)
 		data = json.loads(html.split('id="notice-data" type="application/json">')[1].split('</script>')[0])
 		self.assertEqual(data, {'days_left': 1, 'date': '2026-11-12', 'name': 'Masacre Santa Cruz', 'kind': 'holiday'})
 
 	def test_page_has_null_when_there_is_no_holiday_today_or_tomorrow(self):
 		with self.day(datetime.date(2026, 11, 9)):
-			html = self.client.get(reverse('qr-kiosk')).content.decode()
+			html = self.kiosk_get().content.decode()
 		self.assertIn('id="notice-data" type="application/json">null</script>', html)
 
 	def test_heartbeat_refreshes_the_notice_so_midnight_needs_no_reload(self):
@@ -2253,7 +2259,7 @@ class KioskHolidayNoticeTests(QRBase):
 	def test_weekend_holiday_gives_no_kiosk_banner(self):
 		NacionalHoliday.objects.create(name='Akhir pekan', date=datetime.date(2000, 11, 14), is_active=True)    # 14 Nov 2026 = Sabtu
 		with self.day(datetime.date(2026, 11, 13)):
-			self.assertEqual(self.client.get(reverse('qr-kiosk')).content.decode().count('"kind": "holiday"'), 0)
+			self.assertEqual(self.kiosk_get().content.decode().count('"kind": "holiday"'), 0)
 
 
 class SeedHolidaysTests(QRBase):
@@ -2574,3 +2580,60 @@ class CardValidityTests(QRBase):
 		EmployeeCard.objects.create(employee=self.emp, issue_date=MON - datetime.timedelta(days=400),
 									expiry_date=svc.card_expiry(MON - datetime.timedelta(days=400)))
 		self.assertEqual(self.scan(MON, 8)['code'], 'card_expired')
+
+
+class KioskAccessAndLinkTests(QRBase):
+	"""Kios hanya dibuka admin atau PC yang dipasangkan admin; admin bisa membuat tautan sekali pakai untuk PC kios."""
+
+	def admin(self):
+		u = User.objects.create_user('adm', password='x')
+		u.groups.add(Group.objects.get_or_create(name='admin')[0])
+		return u
+
+	def test_unpaired_visitor_and_non_admin_are_locked_out(self):
+		r = self.client.get(reverse('qr-kiosk'))
+		self.assertEqual(r.status_code, 403)
+		self.assertNotContains(r, 'data-scan-url', status_code=403)
+		u = User.objects.create_user('stf', password='x')
+		u.groups.add(Group.objects.get_or_create(name='staff')[0])
+		self.client.force_login(u)
+		self.assertEqual(self.client.get(reverse('qr-kiosk')).status_code, 403)
+
+	def test_admin_and_paired_pc_can_open(self):
+		self.client.force_login(self.admin())
+		self.assertEqual(self.client.get(reverse('qr-kiosk')).status_code, 200)
+		self.client.logout()
+		self.pair()
+		self.assertEqual(self.client.get(reverse('qr-kiosk')).status_code, 200)
+
+	def test_only_admin_can_create_link(self):
+		self.assertNotEqual(self.client.post(reverse('qr-device-link'), {}).status_code, 200)
+		self.assertEqual(KioskLink.objects.count(), 0)
+		self.client.force_login(self.admin())
+		self.assertEqual(self.client.post(reverse('qr-device-link'), {'name': 'Pintu', 'hours': '24'}).status_code, 302)
+		self.assertEqual(KioskLink.objects.count(), 1)
+		r = self.client.get(reverse('qr-devices'))
+		self.assertContains(r, '/kiosk/open/')
+		self.assertNotContains(self.client.get(reverse('qr-devices')), '/kiosk/open/')            # tampil sekali
+
+	def test_link_pairs_a_pc_once_and_goes_full_screen(self):
+		link, raw = svc.create_kiosk_link(self.admin(), 'Pintu', 24)
+		url = reverse('qr-kiosk-open', args=[raw])
+		self.assertEqual(self.client.get(url).status_code, 200)                    # GET (pratinjau) tidak menghanguskan
+		self.assertEqual(ScanDevice.objects.count(), 0)
+		r = self.client.post(url)
+		self.assertEqual(r.status_code, 302)
+		self.assertTrue(r['Location'].endswith('?fs=1'))
+		self.assertTrue(r.cookies['mdi_kiosk']['httponly'])
+		self.assertEqual(ScanDevice.objects.get().name, 'Pintu')
+		self.assertEqual(self.client.get(reverse('qr-kiosk')).status_code, 200)    # PC sekarang boleh membuka kios
+		other = Client()
+		self.assertEqual(other.post(url).status_code, 410)                          # sekali pakai
+		self.assertEqual(ScanDevice.objects.count(), 1)
+
+	def test_expired_or_wrong_link_is_refused(self):
+		_, raw = svc.create_kiosk_link(self.admin(), 'X', 1, now=timezone.now() - datetime.timedelta(hours=3))
+		self.assertEqual(self.client.post(reverse('qr-kiosk-open', args=[raw])).status_code, 410)
+		self.assertEqual(self.client.post(reverse('qr-kiosk-open', args=['salah'])).status_code, 410)
+		self.assertEqual(ScanDevice.objects.count(), 0)
+		self.assertEqual(KioskLink.objects.get().token_sha256, svc.hash_key(raw))

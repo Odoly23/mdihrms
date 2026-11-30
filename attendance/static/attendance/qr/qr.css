@@ -369,3 +369,6 @@ input, select, textarea { font-size: max(16px, 1rem); }      /* iOS tidak memper
 .mdi-card .stripe { padding-left: 5mm; }
 .mdi-card .hdr img, .mdi-card .wm { mix-blend-mode: normal; }
 .mdi-card.ktp .rows dt { color: var(--mdi-mute); }
+
+.k-fs{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:6px;font-size:20px;line-height:1;padding:2px 9px;cursor:pointer;margin-right:8px}
+.k-fs:hover{background:rgba(255,255,255,.18)}

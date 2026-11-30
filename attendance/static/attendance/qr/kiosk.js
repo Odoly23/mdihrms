@@ -263,3 +263,16 @@
 	applyLang();
 	check();
 })();
+
+
+/* layar penuh: tombol di pojok, dan satu klik/sentuhan pertama di halaman ini juga memintanya (browser mewajibkan gestur pengguna) */
+(function () {
+	var b = document.getElementById('btn-fs'), el = document.documentElement;
+	if (!b) return;
+	if (!el.requestFullscreen) { b.hidden = true; return; }
+	function toggle() { if (document.fullscreenElement) { document.exitFullscreen(); } else { el.requestFullscreen().catch(function () {}); } }
+	b.addEventListener('click', function (e) { e.stopPropagation(); toggle(); });
+	if (/[?&]fs=1/.test(location.search)) {
+		document.addEventListener('click', function once() { document.removeEventListener('click', once); if (!document.fullscreenElement) toggle(); }, { once: true });
+	}
+})();

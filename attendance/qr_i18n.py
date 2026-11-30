@@ -471,6 +471,8 @@ from attendance.qr_i18n_hr import USERS as _USERS  # noqa: E402  (pengelolaan pe
 MESSAGES.update(_USERS)
 from attendance.qr_i18n_hr import HEALTH_WINDOW as _HW  # noqa: E402  (buka/tutup klaim)
 MESSAGES.update(_HW)
+from attendance.qr_i18n_hr import KIOSK_LINK as _KL  # noqa: E402
+MESSAGES.update(_KL)
 
 
 def tr(lang, key, **params):

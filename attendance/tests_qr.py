@@ -2619,6 +2619,12 @@ class KioskAccessAndLinkTests(QRBase):
 	def test_link_pairs_a_pc_once_and_goes_full_screen(self):
 		link, raw = svc.create_kiosk_link(self.admin(), 'Pintu', 24)
 		url = reverse('qr-kiosk-open', args=[raw])
+		c = Client(enforce_csrf_checks=True)
+		page = c.get(url)
+		self.assertEqual(page['Referrer-Policy'], 'same-origin')                    # no-referrer membuat Origin: null -> CSRF gagal
+		token = c.cookies['csrftoken'].value
+		self.assertEqual(c.post(url, {'csrfmiddlewaretoken': token}, HTTP_ORIGIN='http://testserver').status_code, 302)
+		ScanDevice.objects.all().delete(); KioskLink.objects.update(used_at=None, device=None)
 		self.assertEqual(self.client.get(url).status_code, 200)                    # GET (pratinjau) tidak menghanguskan
 		self.assertEqual(ScanDevice.objects.count(), 0)
 		r = self.client.post(url)

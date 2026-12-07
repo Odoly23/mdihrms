@@ -314,7 +314,7 @@ def kiosk_open(request, token):
 			return resp
 	resp = render(request, 'attendance/qr/kiosk_open.html', dict(ctx, link=link), status=200 if link else 410)
 	resp['Cache-Control'] = 'no-store'
-	resp['Referrer-Policy'] = 'no-referrer'
+	resp['Referrer-Policy'] = 'same-origin'      # bukan no-referrer: itu membuat browser mengirim Origin: null dan Django menolak POST (CSRF)
 	resp['X-Frame-Options'] = 'DENY'
 	return resp
 

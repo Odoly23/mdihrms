@@ -18,3 +18,11 @@
 	window.addEventListener('resize', function () { if (window.innerWidth >= 1200 && sb.classList.contains('active')) open(false); });
 	sb.setAttribute('aria-hidden', 'true');
 })();
+
+
+/* sub-dropdown: klik/sentuh membuka submenu (hover hanya di perangkat dengan mouse) */
+document.addEventListener('click', function (e) {
+	var t = e.target.closest ? e.target.closest('.dropdown-submenu > .dropdown-toggle') : null;
+	document.querySelectorAll('.dropdown-submenu.open').forEach(function (o) { if (!t || o !== t.parentNode) o.classList.remove('open'); });
+	if (t) { e.preventDefault(); e.stopPropagation(); t.parentNode.classList.toggle('open'); }
+});

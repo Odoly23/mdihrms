@@ -473,6 +473,8 @@ from attendance.qr_i18n_hr import HEALTH_WINDOW as _HW  # noqa: E402  (buka/tutu
 MESSAGES.update(_HW)
 from attendance.qr_i18n_hr import KIOSK_LINK as _KL  # noqa: E402
 MESSAGES.update(_KL)
+from attendance.qr_i18n_hr import NAV_GROUPS as _NG  # noqa: E402
+MESSAGES.update(_NG)
 
 
 def tr(lang, key, **params):

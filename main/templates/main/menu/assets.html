@@ -1,13 +1,12 @@
-{% load qr_i18n %}{% if mode == 'nav' %}
+{% load qr_i18n %}{% if mode == 'nav' or mode == 'sub' %}
 {% if can.asset_self or can.asset_view_all %}
-<li class="dropdown">
+{% if mode == 'sub' %}<div class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#" role="button" aria-haspopup="true" aria-expanded="false"><i class="fa fa-laptop" aria-hidden="true"></i> {% t 'ui.nav.assets' %}</a><div class="dropdown-menu">{% else %}<li class="dropdown">
 	<a class="nl dropdown-toggle" href="#" id="ddAsset" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="fa fa-laptop" aria-hidden="true"></i> {% t 'ui.nav.assets' %}</a>
-	<div class="dropdown-menu" aria-labelledby="ddAsset">
+	<div class="dropdown-menu" aria-labelledby="ddAsset">{% endif %}
 		{% if can.asset_self %}<a class="dropdown-item" href="{% url 'asset-mine' %}"><i class="fa fa-list" aria-hidden="true"></i> {% t 'as.mine' %}</a>{% endif %}
 		{% if can.asset_view_all %}<a class="dropdown-item" href="{% url 'asset-list' %}"><i class="fa fa-th-list" aria-hidden="true"></i> {% t 'as.title' %}</a>
 		<a class="dropdown-item" href="{% url 'asset-survey' %}"><i class="fa fa-table" aria-hidden="true"></i> {% t 'as.survey' %}</a>{% endif %}
-	</div>
-</li>
+	</div>{% if mode == 'sub' %}</div>{% else %}</li>{% endif %}
 {% endif %}
 {% else %}
 {% if can.asset_self or can.asset_view_all %}

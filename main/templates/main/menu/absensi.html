@@ -1,8 +1,8 @@
-{% load qr_i18n %}{% if mode == 'nav' %}
+{% load qr_i18n %}{% if mode == 'nav' or mode == 'sub' %}
 {% if can.qr_view %}
-<li class="dropdown">
+{% if mode == 'sub' %}<div class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#" role="button" aria-haspopup="true" aria-expanded="false"><i class="fa fa-qrcode" aria-hidden="true"></i> {% t 'ui.nav.abs' %}</a><div class="dropdown-menu">{% else %}<li class="dropdown">
 	<a class="nl dropdown-toggle" href="#" id="ddAbs" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="fa fa-qrcode" aria-hidden="true"></i> {% t 'ui.nav.abs' %}</a>
-	<div class="dropdown-menu" aria-labelledby="ddAbs">
+	<div class="dropdown-menu" aria-labelledby="ddAbs">{% endif %}
 		{% if can.qr_board %}<a class="dropdown-item" href="{% url 'qr-board' %}"><i class="fa fa-pie-chart" aria-hidden="true"></i> {% t 'nav.board' %}</a>{% endif %}
 		<a class="dropdown-item" href="{% url 'qr-today' %}"><i class="fa fa-list" aria-hidden="true"></i> {% t 'nav.today' %}</a>
 		<a class="dropdown-item" href="{% url 'qr-report' %}"><i class="fa fa-table" aria-hidden="true"></i> {% t 'nav.report' %}</a>
@@ -10,8 +10,8 @@
 		{% if can.qr_manage %}<a class="dropdown-item" href="{% url 'qr-cards' %}"><i class="fa fa-id-card" aria-hidden="true"></i> {% t 'nav.cards' %}</a>{% endif %}
 		{% if can.qr_device %}<a class="dropdown-item" href="{% url 'qr-devices' %}"><i class="fa fa-desktop" aria-hidden="true"></i> {% t 'nav.devices' %}</a>{% endif %}
 		{% if can.attendance_config %}<a class="dropdown-item" href="{% url 'attendance-custom-dash' %}"><i class="fa fa-cogs" aria-hidden="true"></i> {% t 'cfg.title' %}</a>{% endif %}
-	</div>
-</li>
+		{% if with_report %}{% include 'main/menu/report.html' with mode='sub' %}{% endif %}
+	</div>{% if mode == 'sub' %}</div>{% else %}</li>{% endif %}
 {% endif %}
 {% else %}
 {% if can.qr_view or can.qr_manage or can.qr_device or can.attendance_config %}

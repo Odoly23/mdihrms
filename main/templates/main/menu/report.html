@@ -1,11 +1,10 @@
-{% load qr_i18n %}{% if mode == 'nav' %}
-<li class="dropdown">
+{% load qr_i18n %}{% if mode == 'nav' or mode == 'sub' %}
+{% if mode == 'sub' %}<div class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#" role="button" aria-haspopup="true" aria-expanded="false"><i class="fa fa-bar-chart" aria-hidden="true"></i> {% t 'menu.report' %}</a><div class="dropdown-menu">{% else %}<li class="dropdown">
 	<a class="nl dropdown-toggle" href="#" id="ddRep" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="fa fa-bar-chart" aria-hidden="true"></i> {% t 'menu.report' %}</a>
-	<div class="dropdown-menu" aria-labelledby="ddRep">
+	<div class="dropdown-menu" aria-labelledby="ddRep">{% endif %}
 		<a class="dropdown-item" href="{% qr_tab_url %}"><i class="fa fa-list" aria-hidden="true"></i> {% t 'nav.tab' %}</a>
 		<a class="dropdown-item" href="{% qr_chart_url %}"><i class="fa fa-bar-chart" aria-hidden="true"></i> {% t 'nav.chart' %}</a>
-	</div>
-</li>
+	</div>{% if mode == 'sub' %}</div>{% else %}</li>{% endif %}
 {% else %}
 <details class="sb-group"{% if 'qr-dash' in request.resolver_match.url_name or 'qr-me' in request.resolver_match.url_name %} open{% endif %}><summary class="sb-grp"><i class="fa fa-bar-chart" aria-hidden="true"></i><span>{% t 'menu.report' %}</span><i class="fa fa-angle-down sb-caret" aria-hidden="true"></i></summary>
 <ul>

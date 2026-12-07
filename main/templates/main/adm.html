@@ -1,16 +1,25 @@
 {% load qr_i18n %}{% comment %}Menu admin sistem: semua menu + situs admin Django.{% endcomment %}
 {% if mode == 'nav' %}
 {% include 'main/menu/home.html' %}
-{% include 'main/menu/staff.html' %}
-{% include 'main/menu/users.html' %}
-{% include 'main/menu/absensi.html' %}
-{% include 'main/menu/leave.html' %}
-{% include 'main/menu/kts.html' %}
-{% include 'main/menu/assets.html' %}
-{% include 'main/menu/health.html' %}
-{% include 'main/menu/placement.html' %}
-{% include 'main/menu/report.html' %}
-{% include 'main/menu/birthdays.html' %}
+<li class="dropdown">
+	<a class="nl dropdown-toggle" href="#" id="ddPeople" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="fa fa-users" aria-hidden="true"></i> {% t 'nav.grp.people' %}</a>
+	<div class="dropdown-menu" aria-labelledby="ddPeople">
+		<a class="dropdown-item" href="{% url 'staff-list' %}"><i class="fa fa-users" aria-hidden="true"></i> {% t 'ui.nav.staff' %}</a>
+		<a class="dropdown-item" href="{% url 'user-list' %}"><i class="fa fa-user-circle" aria-hidden="true"></i> {% t 'ul.nav' %}</a>
+		<a class="dropdown-item" href="{% url 'placement-list' %}"><i class="fa fa-exchange" aria-hidden="true"></i> {% t 'ui.nav.place' %}</a>
+		<a class="dropdown-item" href="{% url 'notif-birthdays' %}"><i class="fa fa-birthday-cake" aria-hidden="true"></i> {% t 'ui.nav.bday' %}</a>
+	</div>
+</li>
+{% include 'main/menu/absensi.html' with with_report=1 %}
+<li class="dropdown">
+	<a class="nl dropdown-toggle" href="#" id="ddServ" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="fa fa-th-large" aria-hidden="true"></i> {% t 'nav.grp.services' %}</a>
+	<div class="dropdown-menu" aria-labelledby="ddServ">
+		{% include 'main/menu/leave.html' with mode='sub' %}
+		{% include 'main/menu/kts.html' with mode='sub' %}
+		{% include 'main/menu/assets.html' with mode='sub' %}
+		{% include 'main/menu/health.html' with mode='sub' %}
+	</div>
+</li>
 {% include 'main/menu/adminsite.html' %}
 {% else %}
 <ul>{% include 'main/menu/home.html' %}{% include 'main/menu/staff.html' %}{% include 'main/menu/kts.html' %}{% include 'main/menu/placement.html' %}{% include 'main/menu/birthdays.html' %}</ul>

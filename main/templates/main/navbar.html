@@ -14,7 +14,7 @@
 					<i class="fa fa-bell" aria-hidden="true"></i> <span id="notifbadge" class="badge badge-light notif-total" data-url="{% url 'notif-badge' %}"></span>
 				</a>
 				<div class="dropdown-menu dropdown-menu-right" aria-labelledby="notifDropdown" style="min-width:250px">
-					<a class="dropdown-item" href="{% url 'notif-birthdays' %}"><i class="fa fa-birthday-cake" aria-hidden="true"></i> <span>{% t 'notif.bday' %} (<strong id="notif-bday">0</strong>)<br/><small class="text-muted" id="notif-names"></small></span></a>
+					{% if can.birthday_view %}<a class="dropdown-item" href="{% url 'notif-birthdays' %}"><i class="fa fa-birthday-cake" aria-hidden="true"></i> <span>{% t 'notif.bday' %} (<strong id="notif-bday">0</strong>)<br/><small class="text-muted" id="notif-names"></small></span></a>{% endif %}
 					{% if can.leave_approver %}<a class="dropdown-item" href="{% url 'leave-all' %}"><i class="fa fa-calendar-check-o" aria-hidden="true"></i> <span>{% t 'notif.leave' %} (<strong id="notif-leave">0</strong>)</span></a>{% endif %}
 					{% if can.health_approver or can.health_director_approver %}<a class="dropdown-item" href="{% url 'health-all' %}"><i class="fa fa-heartbeat" aria-hidden="true"></i> <span>{% t 'notif.health' %} (<strong id="notif-health">0</strong>)</span></a>{% endif %}
 					{% if can.kts_register or can.kts_verify or can.kts_dispose or can.kts_handler %}<a class="dropdown-item" href="{% url 'kts-dash' %}"><i class="fa fa-envelope" aria-hidden="true"></i> <span>{% t 'notif.kts' %} (<strong id="notif-kts">0</strong>)</span></a>{% endif %}

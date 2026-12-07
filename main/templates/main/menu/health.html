@@ -1,13 +1,12 @@
-{% load qr_i18n %}{% if mode == 'nav' %}
+{% load qr_i18n %}{% if mode == 'nav' or mode == 'sub' %}
 {% if can.health_request or can.health_view_all %}
-<li class="dropdown">
+{% if mode == 'sub' %}<div class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#" role="button" aria-haspopup="true" aria-expanded="false"><i class="fa fa-heartbeat" aria-hidden="true"></i> {% t 'ui.nav.health' %}</a><div class="dropdown-menu">{% else %}<li class="dropdown">
 	<a class="nl dropdown-toggle" href="#" id="ddHealth" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="fa fa-heartbeat" aria-hidden="true"></i> {% t 'ui.nav.health' %}</a>
-	<div class="dropdown-menu" aria-labelledby="ddHealth">
+	<div class="dropdown-menu" aria-labelledby="ddHealth">{% endif %}
 		{% if can.health_request %}<a class="dropdown-item" href="{% url 'health-new' %}"><i class="fa fa-plus" aria-hidden="true"></i> {% t 'hl.new' %}</a>
 		<a class="dropdown-item" href="{% url 'health-mine' %}"><i class="fa fa-list" aria-hidden="true"></i> {% t 'hl.title.mine' %}</a>{% endif %}
 		{% if can.health_view_all %}<a class="dropdown-item" href="{% url 'health-all' %}"><i class="fa fa-users" aria-hidden="true"></i> {% t 'hl.title.all' %}</a>{% endif %}
-	</div>
-</li>
+	</div>{% if mode == 'sub' %}</div>{% else %}</li>{% endif %}
 {% endif %}
 {% else %}
 {% if can.health_request or can.health_view_all %}

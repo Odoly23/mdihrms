@@ -16,7 +16,7 @@ def badge(request):
 	if not request.user.is_authenticated:
 		return JsonResponse({'error': 'login'}, status=401)
 	day = services.today()
-	names = [n for _, n in services.birthdays_on(day)]
+	names = [n for _, n in services.birthdays_on(day)] if roles.has_role(request.user, 'BIRTHDAY_VIEW_GROUPS') else []
 	leaves = 0
 	if roles.has_role(request.user, 'LEAVE_APPROVER_GROUPS'):
 		mine = roles.linked_employee(request.user)
@@ -31,9 +31,8 @@ def badge(request):
 	return resp
 
 
+@roles.role_required('BIRTHDAY_VIEW_GROUPS')
 def birthdays(request):
-	if not request.user.is_authenticated:
-		return redirect_to_login(request.get_full_path())
 	day = services.today()
 	try:
 		month = int(request.GET.get('month', day.month))

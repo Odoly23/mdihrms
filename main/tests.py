@@ -302,10 +302,15 @@ class NotifTests(HrBase):
 		t = self.today()
 		self.emp('Ana', 'Lopes', dob=datetime.date(1990, t.month, t.day))
 		self.emp('Jose', 'Costa', dob=datetime.date(1990, 1 if t.month != 1 else 2, 15))
-		self.login('staff')
+		self.login('administrasaun')
 		d = self.client.get(reverse('notif-badge')).json()
 		self.assertEqual((d['birthdays'], d['names'], d['leaves'], d['value']), (1, ['Ana Lopes'], 0, 1))
 		self.assertContains(self.client.get(reverse('home')), 'Ana Lopes')
+		self.login('staff')                                                   # staf tidak melihat ulang tahun
+		d = self.client.get(reverse('notif-badge')).json()
+		self.assertEqual((d['birthdays'], d['names'], d['value']), (0, [], 0))
+		self.assertNotContains(self.client.get(reverse('home')), 'Ana Lopes')
+		self.assertEqual(self.client.get(reverse('notif-birthdays')).status_code, 403)
 
 	def test_badge_counts_pending_leaves_only_for_approvers(self):
 		e = self.emp('Maria')
@@ -334,7 +339,7 @@ class NotifTests(HrBase):
 
 	def test_birthday_page_lists_the_month_and_survives_bad_input(self):
 		self.emp('Ana', 'Lopes', dob=datetime.date(1990, 3, 10))
-		self.login('staff')
+		self.login('administrasaun')
 		self.assertContains(self.client.get(reverse('notif-birthdays'), {'month': 3}), 'Ana Lopes')
 		self.assertEqual(self.client.get(reverse('notif-birthdays'), {'month': 'x'}).status_code, 200)
 		self.assertEqual(self.client.get(reverse('notif-birthdays'), {'month': 99}).status_code, 200)
@@ -592,7 +597,7 @@ class FullTranslationTests(HrBase):
 		self.assertContains(r, 'Menunggu')
 
 	def test_birthday_page_uses_translated_month_names(self):
-		self.login('staff')
+		self.login('administrasaun')
 		self.client.cookies['mdi_lang'] = 'pt'
 		self.assertContains(self.client.get(reverse('notif-birthdays'), {'month': 3}), 'Março')
 
@@ -1556,3 +1561,22 @@ class UserAdminPageTests(HrBase):
 		self.assertIn(reverse('user-list'), self.client.get(reverse('home')).content.decode())
 		self.login('administrasaun', self.emp('Z'))
 		self.assertNotIn(reverse('user-list'), self.client.get(reverse('home')).content.decode())
+
+
+class GroupedNavbarTests(HrBase):
+	"""Navbar admin dikelompokkan dalam dropdown dengan sub-dropdown; bagian lain tidak berubah."""
+
+	def test_admin_navbar_has_groups_and_submenus(self):
+		self.login('admin', self.emp('Adm'))
+		html = self.client.get(reverse('home')).content.decode()
+		nav = html.split('class="nav-links"')[1].split('</ul>')[0]
+		self.assertIn('id="ddPeople"', nav)
+		self.assertIn('id="ddServ"', nav)
+		self.assertGreaterEqual(nav.count('dropdown-submenu'), 5)          # cuti, surat, aset, health, laporan
+		self.assertLess(nav.count('class="nl'), 8)                          # tidak lagi deretan 12 menu sejajar
+
+	def test_staff_sees_no_birthday_entry_or_people_group(self):
+		self.login('staff', self.emp('Stf'))
+		html = self.client.get(reverse('home')).content.decode()
+		self.assertNotIn(reverse('notif-birthdays'), html)
+		self.assertNotIn('id="ddPeople"', html)

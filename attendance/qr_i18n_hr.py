@@ -473,3 +473,8 @@ KIOSK_LINK = {
 	'kl.bad_msg': ('Liña ne\'e uza ona, expira ona ka la loos. Husu administradór kria foun.', 'This link was already used, has expired or is wrong. Ask the administrator for a new one.',
 				   'Tautan ini sudah dipakai, kedaluwarsa atau salah. Minta administrator membuat yang baru.', 'Esta ligação já foi usada, expirou ou está errada. Peça uma nova ao administrador.'),
 }
+
+NAV_GROUPS = {
+	'nav.grp.people': ('Pesoál', 'People', 'Kepegawaian', 'Pessoal'),
+	'nav.grp.services': ('Servisu', 'Services', 'Layanan', 'Serviços'),
+}

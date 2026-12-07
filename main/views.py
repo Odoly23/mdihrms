@@ -1,7 +1,7 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
-from . import ui
+from . import roles, ui
 
 
 @login_required
@@ -10,7 +10,7 @@ def home(request):
 	from notif import services
 	today = services.today()
 	lang = ui.lang(request)
-	names = [n for _, n in services.birthdays_on(today)]
+	names = [n for _, n in services.birthdays_on(today)] if roles.has_role(request.user, 'BIRTHDAY_VIEW_GROUPS') else []
 	items = [holidays.describe(i, lang) for i in holidays.upcoming(today, days=90, limit=5)]
 	return render(request, 'home/home.html', {'title': ui.tr(lang, 'ui.nav.home').title(), 'birthdays': names,
 		'holidays': items, 'holiday_days': 90})

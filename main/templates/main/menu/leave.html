@@ -1,13 +1,12 @@
-{% load qr_i18n %}{% if mode == 'nav' %}
+{% load qr_i18n %}{% if mode == 'nav' or mode == 'sub' %}
 {% if can.leave_request or can.leave_view_all %}
-<li class="dropdown">
+{% if mode == 'sub' %}<div class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#" role="button" aria-haspopup="true" aria-expanded="false"><i class="fa fa-calendar-check-o" aria-hidden="true"></i> {% t 'ui.nav.leave' %}</a><div class="dropdown-menu">{% else %}<li class="dropdown">
 	<a class="nl dropdown-toggle" href="#" id="ddLeave" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="fa fa-calendar-check-o" aria-hidden="true"></i> {% t 'ui.nav.leave' %}</a>
-	<div class="dropdown-menu" aria-labelledby="ddLeave">
+	<div class="dropdown-menu" aria-labelledby="ddLeave">{% endif %}
 		{% if can.leave_request %}<a class="dropdown-item" href="{% url 'leave-new' %}"><i class="fa fa-calendar-plus-o" aria-hidden="true"></i> {% t 'ui.leave.new' %}</a>
 		<a class="dropdown-item" href="{% url 'leave-mine' %}"><i class="fa fa-list" aria-hidden="true"></i> {% t 'ui.leave.mine' %}</a>{% endif %}
 		{% if can.leave_view_all %}<a class="dropdown-item" href="{% url 'leave-all' %}"><i class="fa fa-users" aria-hidden="true"></i> {% t 'ui.leave.all' %}</a>{% endif %}
-	</div>
-</li>
+	</div>{% if mode == 'sub' %}</div>{% else %}</li>{% endif %}
 {% endif %}
 {% else %}
 {% if can.leave_request or can.leave_view_all %}

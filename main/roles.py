@@ -19,6 +19,7 @@ _DEFAULTS = {
 	'LEAVE_APPROVER_GROUPS': ['admin', 'director'],
 	'LEAVE_VIEW_ALL_GROUPS': _SEE_ALL,
 	'PLACEMENT_EDIT_GROUPS': ['admin', 'director'],
+	'BIRTHDAY_VIEW_GROUPS': _SEE_ALL,   # ulang tahun hanya untuk admin, direktur, administrasaun
 	'PLACEMENT_VIEW_GROUPS': _SEE_ALL,                 # staf tidak melihat penempatan orang lain
 	'DIRECTORY_GROUPS': _SEE_ALL,                      # daftar staf per grup/jabatan dan detailnya
 	'ASSET_MANAGER_GROUPS': ['admin', 'administrasaun'],   # mendaftarkan, menyerahkan, menerima kembali, merapikan di rak

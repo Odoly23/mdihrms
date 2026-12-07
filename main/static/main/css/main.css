@@ -155,3 +155,12 @@ footer.site-footer.page-footer { background: var(--navy-dk); border-top: 3px sol
 .sb-grp:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
 .sb-group > ul { background: rgba(0,0,0,.16); }
 @media (prefers-reduced-motion: reduce) { .sb-grp .sb-caret { transition: none; } }
+
+/* sub-dropdown (menu bertingkat) */
+.dropdown-submenu { position: relative; }
+.dropdown-submenu > .dropdown-toggle::after { margin-left: auto; border: 0; content: "\f105"; font-family: FontAwesome; vertical-align: 0; }
+.dropdown-submenu > .dropdown-menu { top: -8px; left: 100%; margin-top: 0; margin-left: 2px; display: none; min-width: 210px; }
+.dropdown-submenu:hover > .dropdown-menu, .dropdown-submenu.open > .dropdown-menu { display: block; }
+.dropdown-submenu > .dropdown-toggle { width: 100%; }
+.main-navbar .dropdown-menu { overflow: visible; }
+.nav-links .dropdown-menu > .dropdown-item:first-child, .nav-links .dropdown-menu > .dropdown-submenu:first-child > .dropdown-item { border-radius: 8px 8px 0 0; }

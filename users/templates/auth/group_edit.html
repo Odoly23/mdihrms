@@ -1,0 +1,25 @@
+{% extends "main/layout.html" %}
+{% load qr_i18n %}
+{% block content %}
+<div class="breadcrumb-holder"><div class="container"><ul class="breadcrumb">
+	<li class="breadcrumb-item"><a href="{% url 'home' %}">{% t 'ui.nav.home' %}</a></li>
+	<li class="breadcrumb-item"><a href="{% url 'group-list' %}">{% t 'gp.title' %}</a></li>
+	<li class="breadcrumb-item active">{{ g.name }}</li></ul></div></div>
+<div class="container"><br/>
+<div class="card shadow-lg pt-1 qr-border rounded">
+	<div class="card-header"><i class="fa fa-key"></i> {{ title|upper }} <small class="text-muted">({{ members }} {% t 'gp.users' %})</small></div>
+	<div class="card-body">
+		<div class="alert alert-info p-2 small">{% t 'gp.note' %}</div>
+		<form method="post">{% csrf_token %}
+		<div class="table-responsive"><table class="table table-sm table-striped">
+			<thead><tr><th>{% t 'gp.module' %}</th><th class="text-center">{% t 'gp.a.view' %}</th><th class="text-center">{% t 'gp.a.add' %}</th><th class="text-center">{% t 'gp.a.change' %}</th><th class="text-center">{% t 'gp.a.delete' %}</th></tr></thead>
+			<tbody>{% for r in matrix %}<tr><td>{{ r.label }} <small class="text-muted">{{ r.app }}</small></td>
+				{% for a in actions %}<td class="text-center">{% for k, c in r.cells.items %}{% if k == a and c %}<input type="checkbox" name="perm" value="{{ c.0 }}" {% if c.1 %}checked{% endif %} aria-label="{{ r.label }} {{ a }}">{% endif %}{% endfor %}</td>{% endfor %}</tr>
+			{% endfor %}</tbody>
+		</table></div>
+		<button class="btn btn-mdi" type="submit"><i class="fa fa-save"></i> {% t 'btn.save' %}</button>
+		<a class="btn btn-outline-secondary" href="{% url 'group-list' %}">{% t 'gp.back' %}</a>
+		</form>
+	</div>
+</div></div>
+{% endblock %}

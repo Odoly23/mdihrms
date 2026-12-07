@@ -1580,3 +1580,50 @@ class GroupedNavbarTests(HrBase):
 		html = self.client.get(reverse('home')).content.decode()
 		self.assertNotIn(reverse('notif-birthdays'), html)
 		self.assertNotIn('id="ddPeople"', html)
+
+
+class GroupPermissionPageTests(HrBase):
+	"""Grup baru dan izinnya: hanya admin."""
+
+	def test_only_admin_reaches_the_pages(self):
+		from django.contrib.auth.models import Group
+		g = Group.objects.create(name='Tamu')
+		for grp in ('staff', 'director', 'administrasaun'):
+			self.login(grp, self.emp('X' + grp))
+			for name, args in (('group-list', []), ('group-edit', [g.pk])):
+				self.assertEqual(self.client.get(reverse(name, args=args)).status_code, 403, (grp, name))
+			self.assertEqual(self.client.post(reverse('group-create'), {'name': 'Hack'}).status_code, 403)
+			self.assertEqual(self.client.post(reverse('group-edit', args=[g.pk]), {'perm': '1'}).status_code, 403)
+			self.assertEqual(self.client.post(reverse('group-delete', args=[g.pk])).status_code, 403)
+		self.assertEqual(Group.objects.filter(name='Hack').count(), 0)
+		self.assertEqual(g.permissions.count(), 0)
+
+	def test_admin_creates_group_sets_permissions_and_deletes(self):
+		from django.contrib.admin.models import LogEntry
+		from django.contrib.auth.models import Group, Permission
+		self.login('admin', self.emp('Adm'))
+		self.assertEqual(self.client.get(reverse('group-list')).status_code, 200)
+		r = self.client.post(reverse('group-create'), {'name': '  Tim   Tamu '})
+		g = Group.objects.get(name='Tim Tamu')
+		self.assertRedirects(r, reverse('group-edit', args=[g.pk]))
+		self.client.post(reverse('group-create'), {'name': 'tim tamu'})                 # duplikat (beda huruf) ditolak
+		self.assertEqual(Group.objects.filter(name__iexact='tim tamu').count(), 1)
+		p = Permission.objects.get(codename='view_employee')
+		bad = Permission.objects.filter(content_type__app_label='sessions').first()
+		self.client.post(reverse('group-edit', args=[g.pk]), {'perm': [str(p.pk), str(bad.pk) if bad else '0', 'abc']})
+		self.assertEqual(list(g.permissions.values_list('codename', flat=True)), ['view_employee'])   # izin tersembunyi/rusak diabaikan
+		self.assertContains(self.client.get(reverse('group-edit', args=[g.pk])), 'checked')
+		self.assertTrue(LogEntry.objects.filter(object_id=str(g.pk)).count() >= 2)
+		self.client.post(reverse('group-delete', args=[g.pk]))
+		self.assertFalse(Group.objects.filter(pk=g.pk).exists())
+
+	def test_core_groups_and_groups_with_members_cannot_be_deleted(self):
+		from django.contrib.auth.models import Group
+		self.login('admin', self.emp('Adm'))
+		core = Group.objects.get(name='staff')
+		self.client.post(reverse('group-delete', args=[core.pk]))
+		self.assertTrue(Group.objects.filter(name='staff').exists())
+		g = Group.objects.create(name='Tamu')
+		g.user_set.add(self.user('staff', self.emp('Bob')))
+		self.client.post(reverse('group-delete', args=[g.pk]))
+		self.assertTrue(Group.objects.filter(pk=g.pk).exists())

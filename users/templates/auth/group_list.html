@@ -1,0 +1,28 @@
+{% extends "main/layout.html" %}
+{% load qr_i18n %}
+{% block content %}
+<div class="breadcrumb-holder"><div class="container"><ul class="breadcrumb">
+	<li class="breadcrumb-item"><a href="{% url 'home' %}">{% t 'ui.nav.home' %}</a></li>
+	<li class="breadcrumb-item"><a href="{% url 'user-list' %}">{% t 'ul.nav' %}</a></li>
+	<li class="breadcrumb-item active">{{ title|upper }}</li></ul></div></div>
+<div class="container"><br/>
+<div class="card shadow-lg pt-1 qr-border rounded">
+	<div class="card-header"><i class="fa fa-lock"></i> {{ title|upper }}</div>
+	<div class="card-body">
+		<div class="alert alert-info p-2 small">{% t 'gp.note' %}</div>
+		<form method="post" action="{% url 'group-create' %}" class="form-inline mb-3">{% csrf_token %}
+			<input name="name" class="form-control form-control-sm mr-2 mb-1" maxlength="80" required placeholder="{% t 'gp.new_ph' %}" aria-label="{% t 'gp.new_ph' %}">
+			<button class="btn btn-sm btn-mdi mb-1" type="submit"><i class="fa fa-plus"></i> {% t 'gp.new' %}</button>
+		</form>
+		<div class="table-responsive"><table class="table table-sm table-striped">
+			<thead><tr><th>{% t 'th.group' %}</th><th>{% t 'gp.users' %}</th><th>{% t 'gp.perms' %}</th><th></th></tr></thead>
+			<tbody>{% for g in rows %}
+			<tr><td><b>{{ g.name }}</b>{% if g.name in core %} <span class="badge badge-secondary">{% t 'gp.core' %}</span>{% endif %}</td>
+				<td>{{ g.n_users }}</td><td>{{ g.n_perms }}</td>
+				<td class="text-right"><a class="btn btn-sm btn-mdi" href="{% url 'group-edit' g.pk %}"><i class="fa fa-key"></i> {% t 'gp.edit' %}</a>
+					{% if g.name not in core and not g.n_users %}<form method="post" action="{% url 'group-delete' g.pk %}" class="d-inline" onsubmit="return confirm('{% t 'gp.confirm_del' %}')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit"><i class="fa fa-trash"></i></button></form>{% endif %}</td></tr>
+			{% endfor %}</tbody>
+		</table></div>
+	</div>
+</div></div>
+{% endblock %}

@@ -475,6 +475,8 @@ from attendance.qr_i18n_hr import KIOSK_LINK as _KL  # noqa: E402
 MESSAGES.update(_KL)
 from attendance.qr_i18n_hr import NAV_GROUPS as _NG  # noqa: E402
 MESSAGES.update(_NG)
+from attendance.qr_i18n_hr import GROUPS_PAGE as _GP  # noqa: E402
+MESSAGES.update(_GP)
 
 
 def tr(lang, key, **params):

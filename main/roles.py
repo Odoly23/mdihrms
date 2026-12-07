@@ -37,6 +37,7 @@ _DEFAULTS = {
 	'KTS_VIEW_ALL_GROUPS': _SEE_ALL,
 	'KTS_OUT_GROUPS': _ALL,                            # semua grup boleh membuat surat keluar
 	'ATTENDANCE_CONFIG_GROUPS': ['admin'],        # tinan/fulan aktif, status absensi, feriadu, tolerânsia
+	'GROUP_ADMIN_GROUPS': ['admin'],              # membuat grup baru dan mengatur izin (hanya admin)
 	'EMPLOYEE_EDIT_GROUPS': ['admin'],            # tambah/ubah data funsionariu dan membuat akun login-nya
 }
 

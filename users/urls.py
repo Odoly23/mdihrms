@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import admin_views as av, views
+from . import admin_views as av, group_views as gv, views
 
 urlpatterns = [
 	path('', views.account, name='account'),
@@ -15,5 +15,9 @@ urlpatterns = [
 	path('manage/export.xlsx', av.user_xlsx, name='user-xlsx'),
 	path('manage/slips/', av.user_slips, name='user-slips'),
 	path('manage/<int:pk>/group/', av.user_group, name='user-group'),
+	path('groups/', gv.group_list, name='group-list'),
+	path('groups/new/', gv.group_create, name='group-create'),
+	path('groups/<int:pk>/', gv.group_edit, name='group-edit'),
+	path('groups/<int:pk>/delete/', gv.group_delete, name='group-delete'),
 	path('manage/<int:pk>/reset/', av.user_reset, name='user-reset'),
 ]

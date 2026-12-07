@@ -1,9 +1,10 @@
 from django.contrib.auth.models import Group
+from django.core.management import call_command
 from django.core.management.base import BaseCommand
 
 import datetime
 
-from attendance.models import AttendanceStatus, Month, Year
+from attendance.models import AttendanceStatus, Month, NacionalHoliday, Year
 from leave.models import LeaveType
 
 from main import groups as grp
@@ -13,6 +14,9 @@ STATUS = [('F', 'Falta'), ('P', 'Presensa'), ('L', 'Lisensa')]
 
 class Command(BaseCommand):
 	help = 'Siapkan data awal: grup pengguna dan status absensi (F/P/L). Aman dijalankan berulang kali.'
+
+	def add_arguments(self, parser):
+		parser.add_argument('--no-holidays', action='store_true', help='Jangan mengisi feriadu nasionál')
 
 	def handle(self, *args, **opts):
 		for name in grp.GROUPS:
@@ -31,6 +35,10 @@ class Command(BaseCommand):
 		self._seed_programs()
 		self._seed_calendar(opts)
 		self._seed_categories()
+		if not opts.get('no_holidays') and not NacionalHoliday.objects.exists():          # hanya saat kosong: feriadu yang sengaja dihapus admin tidak dibuat ulang
+			call_command('seed_holidays', verbosity=0)
+			if opts.get('verbosity', 1) > 0:
+				self.stdout.write('Isi feriadu nasionál (cocokkan dengan keputusan resmi RDTL)')
 		if not LeaveType.objects.exists():
 			LeaveType.objects.create(code='L', name='Lisensa')
 		if opts.get('verbosity', 1) > 0:

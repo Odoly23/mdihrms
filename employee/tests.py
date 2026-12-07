@@ -96,7 +96,7 @@ class ImportAccountsTests(_TestCase):
 
 	def setUp(self):
 		from django.core.management import call_command
-		call_command('mdi_setup', verbosity=0)
+		call_command('mdi_setup', verbosity=0, no_holidays=True)
 
 	def run_cmd(self, path, *extra):
 		from io import StringIO

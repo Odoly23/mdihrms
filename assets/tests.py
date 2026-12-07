@@ -284,7 +284,7 @@ class SurveyTests(AssetBase):
 
 class SetupAndMiscTests(AssetBase):
 	def test_setup_seeds_categories_and_logistics_group_idempotently(self):
-		call_command('mdi_setup', verbosity=0)
+		call_command('mdi_setup', verbosity=0, no_holidays=True)
 		self.assertEqual(AssetCategory.objects.count(), 7)
 		self.assertTrue(Group.objects.filter(name='administrasaun').exists())
 

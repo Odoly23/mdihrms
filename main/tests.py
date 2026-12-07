@@ -8,8 +8,8 @@ from attendance.models import AttendanceStatus
 
 class ProjectTests(TestCase):
 	def test_setup_command_is_idempotent(self):
-		call_command('mdi_setup', verbosity=0)
-		call_command('mdi_setup', verbosity=0)
+		call_command('mdi_setup', verbosity=0, no_holidays=True)
+		call_command('mdi_setup', verbosity=0, no_holidays=True)
 		self.assertEqual(Group.objects.count(), 4)
 		self.assertEqual(list(AttendanceStatus.objects.order_by('id').values_list('code', flat=True)), ['F', 'P', 'L'])
 
@@ -18,7 +18,7 @@ class ProjectTests(TestCase):
 		self.assertContains(self.client.get(reverse('login')), 'MDI-HRMS')
 
 	def test_home_for_each_group_and_without_group(self):
-		call_command('mdi_setup', verbosity=0)
+		call_command('mdi_setup', verbosity=0, no_holidays=True)
 		for name in ('admin', 'director', 'administrasaun', 'staff', None):
 			u = User.objects.create_user('u_%s' % name, password='x')
 			if name:
@@ -35,7 +35,7 @@ class ProjectTests(TestCase):
 		self.assertRedirects(r, reverse('login'))
 
 	def test_admin_menu_only_for_admin(self):
-		call_command('mdi_setup', verbosity=0)
+		call_command('mdi_setup', verbosity=0, no_holidays=True)
 		a = User.objects.create_user('a', password='x'); a.groups.add(Group.objects.get(name='admin'))
 		f = User.objects.create_user('f', password='x'); f.groups.add(Group.objects.get(name='staff'))
 		self.client.force_login(a)
@@ -59,7 +59,7 @@ from leave.models import Leaves, LeaveType  # noqa: E402
 class HrBase(TestCase):
 	def setUp(self):
 		cache.clear()
-		call_command('mdi_setup', verbosity=0)
+		call_command('mdi_setup', verbosity=0, no_holidays=True)
 		Status.objects.create(id=1, name='Ativu')
 		self.div = Division.objects.create(code='D1', name='Divisi Satu')
 		self.div2 = Division.objects.create(code='D2', name='Divisi Dua')
@@ -819,8 +819,8 @@ class AttendanceConfigTests(HrBase):
 	def test_setup_command_seeds_months_and_years(self):
 		from attendance.models import Month, Year
 		Month.objects.all().delete(); Year.objects.all().delete()
-		call_command('mdi_setup', verbosity=0)
-		call_command('mdi_setup', verbosity=0)
+		call_command('mdi_setup', verbosity=0, no_holidays=True)
+		call_command('mdi_setup', verbosity=0, no_holidays=True)
 		self.assertEqual(Month.objects.count(), 12)
 		self.assertEqual(Year.objects.count(), 3)
 		self.assertEqual(Month.objects.filter(is_active=True).count(), 1)
@@ -1135,7 +1135,7 @@ class FourGroupTests(HrBase):
 			g = Group.objects.create(name=old)
 			users[old] = User.objects.create_user('old_' + old)
 			users[old].groups.add(g)
-		call_command('mdi_setup', verbosity=0)
+		call_command('mdi_setup', verbosity=0, no_holidays=True)
 		self.assertEqual(sorted(Group.objects.values_list('name', flat=True)), sorted(groups.GROUPS))
 		for old, new in legacy.items():
 			self.assertEqual(list(users[old].groups.values_list('name', flat=True)), [new], old)
@@ -1333,8 +1333,8 @@ class SimplifiedOrganisationTests(HrBase):
 
 	def test_setup_seeds_the_two_programs_once(self):
 		from custom.models import Division
-		call_command('mdi_setup', verbosity=0)
-		call_command('mdi_setup', verbosity=0)
+		call_command('mdi_setup', verbosity=0, no_holidays=True)
+		call_command('mdi_setup', verbosity=0, no_holidays=True)
 		names = set(Division.objects.values_list('name', flat=True))
 		self.assertTrue({'Program Nasional', 'ISIS - Programs ASEAN Think Tank'} <= names)
 		self.assertEqual(Division.objects.filter(name='Program Nasional').count(), 1)
@@ -1673,3 +1673,18 @@ class GroupRoleGrantTests(HrBase):
 		self.assertFalse(adm.groups.filter(name='Keuangan').exists())
 		self.client.force_login(target)
 		self.assertEqual(self.client.post(reverse('user-extra', args=[target.pk]), {'extra': []}).status_code, 403)
+
+
+class SetupSeedsHolidaysTests(TestCase):
+	def test_setup_seeds_holidays_once_and_respects_deletions(self):
+		from django.core.management import call_command
+		from attendance.models import NacionalHoliday
+		call_command('mdi_setup', verbosity=0)
+		n = NacionalHoliday.objects.count()
+		self.assertGreaterEqual(n, 14)
+		NacionalHoliday.objects.filter(name='Natal').delete()
+		call_command('mdi_setup', verbosity=0)
+		self.assertEqual(NacionalHoliday.objects.count(), n - 1)          # tidak dibuat ulang
+		NacionalHoliday.objects.all().delete()
+		call_command('mdi_setup', verbosity=0, no_holidays=True)
+		self.assertEqual(NacionalHoliday.objects.count(), 0)

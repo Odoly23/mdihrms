@@ -43,7 +43,8 @@ _DEFAULTS = {
 
 
 def names(key):
-	return getattr(settings, 'MDI_' + key, _DEFAULTS[key])
+	from . import grants
+	return list(getattr(settings, 'MDI_' + key, _DEFAULTS[key])) + grants.extra(key)
 
 
 def has_role(user, key):

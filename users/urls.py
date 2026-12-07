@@ -19,5 +19,6 @@ urlpatterns = [
 	path('groups/new/', gv.group_create, name='group-create'),
 	path('groups/<int:pk>/', gv.group_edit, name='group-edit'),
 	path('groups/<int:pk>/delete/', gv.group_delete, name='group-delete'),
+	path('manage/<int:pk>/extra/', av.user_extra, name='user-extra'),
 	path('manage/<int:pk>/reset/', av.user_reset, name='user-reset'),
 ]

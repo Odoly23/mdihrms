@@ -50,6 +50,17 @@ def set_group(user, name, by):
 	_log(by, user, 'group -> %s' % name)
 
 
+def set_extra_groups(user, names, by):
+	"""Atur grup tambahan (non-inti) akun; grup inti tidak disentuh. Tidak boleh mengubah akun sendiri."""
+	if user.pk == by.pk:
+		raise AccountError('ug.err.self')
+	wanted = list(Group.objects.filter(name__in=[n for n in names if n not in groups.GROUPS]))
+	current = [g for g in user.groups.all() if g.name not in groups.GROUPS]
+	user.groups.remove(*current)
+	user.groups.add(*wanted)
+	_log(by, user, 'extra groups -> %s' % ', '.join(sorted(g.name for g in wanted)))
+
+
 def has_default_password(user):
 	"""True bila akun masih memakai kata sandi awal (satu-satunya kata sandi yang bisa dicetak: kata sandi lain hanya tersimpan sebagai hash)."""
 	return user.has_usable_password() and user.check_password(settings.MDI_DEFAULT_PASSWORD)
@@ -72,6 +83,7 @@ def rows(group=None, q=''):
 		emp = getattr(u, 'employeeuser', None)
 		emp = emp.employee if emp else None
 		names = [g.name for g in u.groups.all() if g.name in groups.GROUPS]
-		out.append({'user': u, 'name': str(emp).strip() if emp else '', 'groups': names, 'group': names[0] if names else '',
+		extra = [g.name for g in u.groups.all() if g.name not in groups.GROUPS]
+		out.append({'user': u, 'name': str(emp).strip() if emp else '', 'groups': names, 'extra': extra, 'group': names[0] if names else '',
 					'must_change': hasattr(u, 'must_change'), 'last_login': u.last_login})
 	return out

@@ -477,6 +477,8 @@ from attendance.qr_i18n_hr import NAV_GROUPS as _NG  # noqa: E402
 MESSAGES.update(_NG)
 from attendance.qr_i18n_hr import GROUPS_PAGE as _GP  # noqa: E402
 MESSAGES.update(_GP)
+from attendance.qr_i18n_hr import ROLE_LABELS as _RL  # noqa: E402
+MESSAGES.update(_RL)
 
 
 def tr(lang, key, **params):

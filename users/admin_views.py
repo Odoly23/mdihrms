@@ -3,7 +3,7 @@ dan lembar akses (nama pengguna + kata sandi awal) untuk akun yang masih memakai
 import io
 
 from django.contrib import messages
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -27,7 +27,8 @@ def user_list(request):
 	lang = ui.lang(request)
 	grp, q = _flt(request)
 	return render(request, 'auth/user_list.html', {
-		'title': ui.tr(lang, 'ul.title'), 'rows': services.rows(grp, q), 'grp': grp, 'q': q, 'group_choices': groups.GROUPS, 'me': request.user.pk})
+		'title': ui.tr(lang, 'ul.title'), 'rows': services.rows(grp, q), 'grp': grp, 'q': q, 'group_choices': groups.GROUPS, 'me': request.user.pk,
+		'extra_groups': list(Group.objects.exclude(name__in=groups.GROUPS).order_by('name').values_list('name', flat=True))})
 
 
 @roles.role_required(ADMIN)
@@ -38,6 +39,19 @@ def user_group(request, pk):
 	try:
 		services.set_group(u, request.POST.get('group', ''), request.user)
 		messages.success(request, ui.tr(lang, 'ug.done', user=u.username, group=request.POST.get('group')))
+	except services.AccountError as e:
+		messages.error(request, ui.tr(lang, e.key, **e.params))
+	return redirect('user-list')
+
+
+@roles.role_required(ADMIN)
+@require_POST
+def user_extra(request, pk):
+	lang = ui.lang(request)
+	u = get_object_or_404(User, pk=pk)
+	try:
+		services.set_extra_groups(u, request.POST.getlist('extra'), request.user)
+		messages.success(request, ui.tr(lang, 'gp.extra_done', user=u.username))
 	except services.AccountError as e:
 		messages.error(request, ui.tr(lang, e.key, **e.params))
 	return redirect('user-list')

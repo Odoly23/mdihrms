@@ -9,7 +9,7 @@ from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
-from main import groups, roles, ui
+from main import grants, groups, roles, ui
 
 ROLE = 'GROUP_ADMIN_GROUPS'
 HIDDEN_APPS = {'contenttypes', 'sessions', 'admin'}
@@ -75,12 +75,17 @@ def group_edit(request, pk):
 			if v.isdigit() and int(v) in allowed:
 				chosen.add(int(v))
 		g.permissions.set(Permission.objects.filter(pk__in=chosen))
-		_log(request.user, g, CHANGE, 'permissions set (%d)' % len(chosen))
+		n_roles = None
+		if g.name not in groups.GROUPS:                                  # grup inti memakai bawaan roles.py
+			n_roles = grants.set_grants(g, request.POST.getlist('role'))
+		_log(request.user, g, CHANGE, 'permissions set (%d), app roles %s' % (len(chosen), n_roles))
 		messages.success(request, ui.tr(lang, 'gp.saved', name=g.name))
 		return redirect('group-edit', pk=g.pk)
 	selected = set(g.permissions.values_list('pk', flat=True))
+	have = grants.of_group(g)
 	return render(request, 'auth/group_edit.html', {'title': ui.tr(lang, 'gp.edit') + ': ' + g.name, 'g': g, 'matrix': _matrix(selected),
-		'actions': ACTIONS, 'core': g.name in groups.GROUPS, 'members': g.user_set.count()})
+		'actions': ACTIONS, 'core': g.name in groups.GROUPS, 'members': g.user_set.count(),
+		'catalog': [(t, [(k, ui.tr(lang, 'rl.' + k), k in have) for k in ks]) for t, ks in grants.CATALOG]})
 
 
 @roles.role_required(ROLE)
@@ -96,5 +101,7 @@ def group_delete(request, pk):
 		_log(request.user, g, DELETION, 'group deleted')
 		name = g.name
 		g.delete()
+		from django.core.cache import cache
+		cache.delete(grants.CACHE_KEY)
 		messages.success(request, ui.tr(lang, 'gp.deleted', name=name))
 	return redirect('group-list')

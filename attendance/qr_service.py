@@ -71,7 +71,11 @@ _DEFAULTS = {
 
 
 def conf(name):
-	return getattr(settings, 'ATTENDANCE_' + name, _DEFAULTS[name])
+	value = getattr(settings, 'ATTENDANCE_' + name, _DEFAULTS[name])
+	if name in ('VIEWER_GROUPS', 'BOARD_GROUPS', 'MANAGER_GROUPS', 'DEVICE_GROUPS'):         # ditambah hak grup baru (halaman Grup dan izin)
+		from main import grants
+		return list(value) + grants.extra('qr:' + name)
+	return value
 
 
 def group_of(user):

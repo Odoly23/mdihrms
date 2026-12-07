@@ -43,6 +43,9 @@
 							{% for g in group_choices %}<option value="{{ g }}" {% if r.group == g %}selected{% endif %}>{{ g }}</option>{% endfor %}
 						</select>
 						<button class="btn btn-sm btn-outline-success" type="submit" title="{% t 'btn.save' %}"><i class="fa fa-check"></i></button></form>{% endif %}
+					{% if extra_groups and r.user.pk != me %}<form method="post" action="{% url 'user-extra' r.user.pk %}" class="mt-1">{% csrf_token %}<small class="text-muted">{% t 'gp.extra' %}:</small>
+						{% for g in extra_groups %}<label class="mb-0 mr-2 small"><input type="checkbox" name="extra" value="{{ g }}" {% if g in r.extra %}checked{% endif %}> {{ g }}</label>{% endfor %}
+						<button class="btn btn-sm btn-outline-success py-0" type="submit" title="{% t 'btn.save' %}"><i class="fa fa-check"></i></button></form>{% elif r.extra %}<small class="text-muted d-block">+ {{ r.extra|join:", " }}</small>{% endif %}
 				</td>
 				<td class="text-nowrap">
 					{% if not r.user.is_active %}<span class="badge badge-secondary rounded-pill px-2">{% t 'ul.st.off' %}</span>

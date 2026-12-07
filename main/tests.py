@@ -1627,3 +1627,49 @@ class GroupPermissionPageTests(HrBase):
 		g.user_set.add(self.user('staff', self.emp('Bob')))
 		self.client.post(reverse('group-delete', args=[g.pk]))
 		self.assertTrue(Group.objects.filter(pk=g.pk).exists())
+
+
+class GroupRoleGrantTests(HrBase):
+	"""Grup baru bisa diberi hak aplikasi (menu dan halaman); hak itu menambah, tidak menggantikan."""
+
+	def setUp(self):
+		super().setUp()
+		from django.contrib.auth.models import Group
+		self.g = Group.objects.create(name='Keuangan')
+
+	def test_staff_in_new_group_gets_only_the_granted_pages(self):
+		u = self.login('staff', self.emp('Kei'))
+		self.assertEqual(self.client.get(reverse('health-all')).status_code, 403)
+		u.groups.add(self.g)
+		from main import grants
+		self.assertEqual(self.client.get(reverse('health-all')).status_code, 403)         # grup baru belum diberi hak
+		grants.set_grants(self.g, ['HEALTH_VIEW_ALL_GROUPS', 'BIRTHDAY_VIEW_GROUPS', 'qr:VIEWER_GROUPS', 'GROUP_ADMIN_GROUPS'])
+		self.assertEqual(self.client.get(reverse('health-all')).status_code, 200)
+		self.assertEqual(self.client.get(reverse('notif-birthdays')).status_code, 200)
+		self.assertEqual(self.client.get(reverse('qr-today')).status_code, 200)
+		self.assertEqual(self.client.get(reverse('leave-all')).status_code, 403)          # tidak diberikan
+		self.assertEqual(self.client.get(reverse('group-list')).status_code, 403)         # hak tak terdaftar di katalog diabaikan
+		self.assertNotContains(self.client.get(reverse('home')), reverse('leave-all'))
+		self.assertContains(self.client.get(reverse('home')), reverse('health-all'))
+
+	def test_admin_edits_roles_through_the_page_core_groups_untouched(self):
+		from main import grants
+		self.login('admin', self.emp('Adm'))
+		self.client.post(reverse('group-edit', args=[self.g.pk]), {'role': ['KTS_OUT_GROUPS', 'EMPLOYEE_EDIT_GROUPS', 'bogus']})
+		self.assertEqual(grants.of_group(self.g), {'KTS_OUT_GROUPS'})
+		from django.contrib.auth.models import Group
+		core = Group.objects.get(name='staff')
+		self.client.post(reverse('group-edit', args=[core.pk]), {'role': ['LEAVE_APPROVER_GROUPS']})
+		self.assertEqual(grants.of_group(core), set())
+
+	def test_extra_groups_assignment_admin_only_and_not_on_self(self):
+		from django.contrib.auth.models import Group
+		adm = self.user('admin', self.emp('Adm'))
+		target = self.user('staff', self.emp('Tgt'))
+		self.client.force_login(adm)
+		self.client.post(reverse('user-extra', args=[target.pk]), {'extra': ['Keuangan', 'admin']})
+		self.assertEqual(sorted(target.groups.values_list('name', flat=True)), ['Keuangan', 'staff'])   # 'admin' (grup inti) diabaikan
+		self.client.post(reverse('user-extra', args=[adm.pk]), {'extra': ['Keuangan']})
+		self.assertFalse(adm.groups.filter(name='Keuangan').exists())
+		self.client.force_login(target)
+		self.assertEqual(self.client.post(reverse('user-extra', args=[target.pk]), {'extra': []}).status_code, 403)

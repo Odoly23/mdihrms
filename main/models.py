@@ -7,3 +7,13 @@ class MustChangePassword(models.Model):
 	user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='must_change')
 	since = models.DateTimeField(auto_now_add=True)
 	by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+
+
+class GroupRole(models.Model):
+	"""Hak aplikasi tambahan untuk sebuah grup (di luar bawaan main/roles.py). `key` = nama daftar peran,
+	mis. 'HEALTH_VIEW_ALL_GROUPS' atau 'qr:VIEWER_GROUPS'. Diatur admin lewat halaman Grup dan izin."""
+	group = models.ForeignKey('auth.Group', on_delete=models.CASCADE, related_name='app_roles')
+	key = models.CharField(max_length=60)
+
+	class Meta:
+		unique_together = [('group', 'key')]
